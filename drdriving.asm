@@ -4,6 +4,7 @@ jmp start
 ; ---- engine modules ----
 %include "src/common.asm"
 %include "src/video.asm"
+%include "src/hud.asm"
 
 ; ---- graphics and vehicle modules ----
 %include "src/render.asm"
