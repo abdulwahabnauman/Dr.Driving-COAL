@@ -206,6 +206,98 @@ present:
     pop ax
     ret
 
+;-------------------------------------------
+; printstr - print a zero terminated string
+; [bp+10] = x (column)
+; [bp+8] = y (row)
+; [bp+6] = attribute 
+; [bp+4] = address of string
+; Uses LODSB and STOSW 
+; ------------------------------------------
+printstr:     
+    push bp
+    mov bp, sp
+    push ax
+    push si
+    push di
+    push es
+    push cs
+    pop es
+    mov al, 80
+    mul byte [bp+8]           ; y * 80
+    add ax, [bp+10]           ; + x
+    shl ax, 1
+    add ax, backbuf
+    mov di, ax                ; di -> first cell
+    mov si, [bp+4]            ; si -> string
+    mov ah, [bp+6]            ; ah = attribute 
+    cld
+print_next_char:       
+    lodsb                     ; al = next character, load byte
+    cmp al, 0
+    je print_done
+    stosw                     ; character + attribute, store word
+    jmp print_next_char
+print_done:       
+    pop es
+    pop di
+    pop si
+    pop ax
+    pop bp
+    ret 8
+
+; -------------------------------------------------------
+; printnum - print a number with a fixed count of digits 
+; [bp+12] = x 
+; [bp+10] = y 
+; [bp+8] = attribute 
+; [bp+6] = number
+; [bp+4] = number of digits
+; Uses divide-by-10 algorithm 
+; -------------------------------------------------------
+printnum:     
+    push bp
+    mov bp, sp
+    push ax
+    push bx
+    push cx
+    push dx
+    push di
+    push es
+    push cs
+    pop es
+    mov al, 80
+    mul byte [bp+10]
+    add ax, [bp+12]
+    shl ax, 1
+    add ax, backbuf
+    mov di, ax                ; di -> first digit cell
+    mov ax, [bp+6]            ; the number
+    mov bx, 10                ; base 10
+    mov cx, [bp+4]            ; exactly this many digits
+number_divide_loop:        
+    xor dx, dx
+    div bx                    ; dx = remainder, that is next didgit
+    add dl, 0x30              ; convert to ASCII
+    push dx                   ; keep it on the stack
+    loop number_divide_loop
+    mov cx, [bp+4]
+    mov ah, [bp+8]            ; ah = attribute
+number_output_loop:       
+    pop dx                    ; poped in order
+    mov al, dl
+    mov [es:di], ax
+    add di, 2
+    loop number_output_loop
+    pop es
+    pop di
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+    pop bp
+    ret 10
+
 ; -----------------------------------------------
 ; The back buffer to prevent picture flickering
 ; Everything is drawn here first, 
