@@ -6,6 +6,15 @@ jmp start
 %include "src/video.asm"
 
 ; ---- graphics and vehicle modules ----
+%include "src/render.asm"
 
-start:        mov ax, 0x4c00           
-              int 0x21
+start:  
+call setupvideo           ; prepare the screen
+call drawframe            ; build the picture in the back buffer
+call present              ; copy it to video memory
+mov ah, 0                 ; BIOS keyboard service ah = 0
+int 0x16                  ; wait for any key
+call restoretext          ; back to normal text mode
+
+mov ax, 0x4c00           
+int 0x21
