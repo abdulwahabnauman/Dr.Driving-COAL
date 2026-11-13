@@ -8,4 +8,5 @@ drawframe:
               mov ax, 0x0020          ; black spaces
               push ax
               call clrbuf
+			  call drawbg               ; sky and grass
               ret
