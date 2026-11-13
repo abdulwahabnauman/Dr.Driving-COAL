@@ -6,6 +6,7 @@ jmp start
 %include "src/video.asm"
 
 ; ---- graphics and vehicle modules ----
+%include "src/render.asm"
 
 start:        mov ax, 0x4c00           
               int 0x21
