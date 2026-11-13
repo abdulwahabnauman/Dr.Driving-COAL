@@ -1,0 +1,11 @@
+; ==============================================================
+;  render.asm  -  puts the layers of one picture together
+;  The layers are drawn from the back to the front (painter's algorithm).
+; ==============================================================
+
+; drawframe - the highway view
+drawframe:
+              mov ax, 0x0020          ; black spaces
+              push ax
+              call clrbuf
+              ret
