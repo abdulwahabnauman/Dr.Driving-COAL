@@ -7,6 +7,7 @@ jmp start
 %include "src/hud.asm"
 
 ; ---- graphics and vehicle modules ----
+%include "src/scene.asm"
 %include "src/render.asm"
 
 start:  
