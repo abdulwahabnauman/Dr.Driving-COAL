@@ -18,6 +18,20 @@ sprite_values:
         dw 0x2020   ; n green
         dw 0x1020   ; b blue
 
+; palette - the game's colours for the VGA DAC
+; In text mode, attributes 0-5 and 7 use DAC registers with the same number
+; attribute 6 uses 0x14, attributes 8-15 use 0x38-0x3F
+; setpalette sends these entries to ports 0x3C8 / 0x3C9
+              ;  reg   R   G    B 
+palette:      db 0x14, 63, 31,  0       ; attribute 6  orange 
+              db 0x03, 33, 51, 63       ; attribute 3  sky blue
+              db 0x02, 16, 40, 12       ; attribute 2  grass green
+              db 0x38, 18, 18, 20       ; attribute 8  asphalt grey
+              db 0x3B,  6, 42, 42       ; attribute 11 teal
+              db 0x07, 46, 44, 38       ; attribute 7  light grey
+              db 0x01, 14, 26, 56       ; attribute 1  car blue
+PALETTE_COUNT   equ 7
+
 ; ---------------------------------------------
 ; setupvideo - prepare the screen for the game
 ; ---------------------------------------------
@@ -31,6 +45,7 @@ setupvideo:
     mov bl, 0               ; blinking off
     int 0x10                ; call the BIOS video service
 
+    call setpalette         ; set the game's colour theme
                     ; hide cursor 
     mov ah, 1               ; BIOS service ah = 01h set cursor shape
     mov cx, 0x2000          ; set cursor invisible
@@ -47,6 +62,38 @@ restoretext:
     push ax
     mov ax, 0x0003          ; BIOS video service al = 3 set video mode 
     int 0x10                ; call the BIOS video service
+    pop ax
+    ret
+
+; --------------------------------------------------------------------------
+; setpalette - load the colours of the Dr. Driving theme into the VGA DAC
+; Port 0x3C8 selects a colour register, 
+; then three OUTs to port 0x3C9 give its red, green and blue value 
+; Cells keep their attribute numbers only colour behind each number changes
+; --------------------------------------------------------------------------
+setpalette:   
+    push ax
+    push cx
+    push dx
+    push si
+    mov si, palette
+    mov cx, PALETTE_COUNT
+    cld
+palette_next_colour:      
+    mov dx, 0x3C8
+    lodsb                     ; colour register number
+    out dx, al
+    mov dx, 0x3C9
+    lodsb                     ; red
+    out dx, al
+    lodsb                     ; green
+    out dx, al
+    lodsb                     ; blue
+    out dx, al
+    loop palette_next_colour
+    pop si
+    pop dx
+    pop cx
     pop ax
     ret
 
