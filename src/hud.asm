@@ -13,6 +13,18 @@ msg_distance:      db 'DIST ', 0
 msg_of_max:        db ' / 1000 m', 0
 msg_score:         db 'SCORE ', 0
 
+wheel_straight:    db 20, 10
+        db '......ggggyygg......'
+        db '...ggggg....ggggg...'
+        db '.gggg..........gggg.'
+        db 'ggg..............ggg'
+        db 'gggGGGGGwwwwGGGGGggg'
+        db 'gggGGGGGwwwwGGGGGggg'
+        db 'ggg......GG......ggg'
+        db '.gggg....GG....gggg.'
+        db '...ggggg.GG.ggggg...'
+        db '......gggggggg......'
+
 ; ------------------------------------------------------------------------------------------------
 ; drawtimebar - vertical bar on the left of screen
 ; The track is black, the red part grows from the bottom and has (time_left * 16 / time_max) rows
@@ -64,9 +76,9 @@ drawtimebar:
     pop ax
     ret
 
-; ------------------------------------------------------------
+; ---------------------------------------
 ; drawhud - distance, score and time bar
-; ------------------------------------------------------------
+; ---------------------------------------
 drawhud:      
     push ax
     mov ax, 6
@@ -117,5 +129,20 @@ drawhud:
     push ax
     call printnum
     call drawtimebar
+    pop ax
+    ret
+
+; ----------------------------------------
+; drawwheel - the straight steering wheel  
+; ----------------------------------------
+drawwheel:    
+    push ax
+    mov ax, 60
+    push ax
+    mov ax, 15
+    push ax
+    mov ax, wheel_straight
+    push ax
+    call drawsprite
     pop ax
     ret

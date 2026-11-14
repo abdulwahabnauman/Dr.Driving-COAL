@@ -2,6 +2,22 @@
 ;  video.asm  -  drawing routines for the 80x25 colour text screen
 ; =================================================================
 
+; ---- data ----
+SPRITE_KEY_COUNT  equ 11
+sprite_keys:      db '#', 'G', 'g', 'w', 'r', 'R', 'o', 'y', 'N', 'n', 'b'
+sprite_values:      
+        dw 0x0020   ; # black
+        dw 0x7020   ; G light grey
+        dw 0x8020   ; g dark grey
+        dw 0xF020   ; w white
+        dw 0x4020   ; r red
+        dw 0xC020   ; R bright red
+        dw 0x6020   ; o orange
+        dw 0xE020   ; y yellow
+        dw 0xA020   ; N bright green
+        dw 0x2020   ; n green
+        dw 0x1020   ; b blue
+
 ; ---------------------------------------------
 ; setupvideo - prepare the screen for the game
 ; ---------------------------------------------
@@ -297,6 +313,77 @@ number_output_loop:
     pop ax
     pop bp
     ret 10
+
+; --------------------------------------------------------------------
+; drawsprite - draw a sprite made of coloured cells
+; [bp+8] = x 
+; [bp+6] = y (row)
+; [bp+4] = address of sprite
+; A sprite is   db width, height   followed by height*width characters
+; Each character is looked up in sprite_keys using REPNE SCASB
+; '.' = transparent
+; ---------------------------------------------------------------------
+sprite_width:    dw 0
+sprite_height:   dw 0
+drawsprite:   
+    push bp
+    mov bp, sp
+    push ax
+    push bx
+    push cx
+    push dx
+    push si
+    push di
+    push es
+    push cs
+    pop es                      ; we need es:di for scasb
+    mov si, [bp+4]              ; sprite address
+    cld                         
+    lodsb                       ; second byte = width
+    xor ah, ah
+    mov [sprite_width], ax
+    lodsb                       ; second byte = height
+    xor ah, ah
+    mov [sprite_height], ax
+    xor dx, dx                  ; dx = row counter
+sprite_row_loop:        
+    xor bx, bx                  ; bx = column counter
+sprite_column_loop:        
+    lodsb                       ; read a byte into al from sprite
+    cmp al, '.'                 ; transparent
+    je sprite_next_cell                 
+    mov di, sprite_keys
+    mov cx, SPRITE_KEY_COUNT            ; 11 keys to search
+    repne scasb                 ; find the key in the colour table
+    jne sprite_next_cell                ; unknown key, skip it
+    sub di, sprite_keys+1       ; di = index of the key, di = (K + index + 1) - (K + 1) = index
+    shl di, 1                   ; byte offset index*2
+    mov ax, [sprite_values+di]
+    mov di, ax                  ; park the cell word in di
+    mov ax, [bp+8]
+    add ax, bx
+    push ax                     ; x + column
+    mov ax, [bp+6]
+    add ax, dx
+    push ax                     ; y + row
+    push di                     ; the cell
+    call putcell
+sprite_next_cell:       
+    inc bx
+    cmp bx, [sprite_width]
+    jne sprite_column_loop
+    inc dx
+    cmp dx, [sprite_height]
+    jne sprite_row_loop
+    pop es
+    pop di
+    pop si
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+    pop bp
+    ret 6
 
 ; -----------------------------------------------
 ; The back buffer to prevent picture flickering
