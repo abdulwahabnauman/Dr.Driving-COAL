@@ -8,6 +8,7 @@ lane_spacing:      db  1,  4,  7,  9, 12, 15, 17, 20, 23    ; distance between l
 lane_centre_column:       db 39,40,41,  36,40,44,  33,40,47         ; centre column of lane 0,1,2
               db 31,40,49,  28,40,52,  25,40,55
               db 23,40,57,  20,40,60,  17,40,63
+			bonnet_rows:    db 24, 32,  12, 56,  4, 72,  0, 80       ; x and width of the 4 bonnet rows
 
 ; =================================================
 ;  scene.asm  -  sky, ground, road and lane lines
@@ -183,5 +184,36 @@ road_next_row:       inc si
               pop dx
               pop cx
               pop bx
+              pop ax
+              ret
+              ; ------------------------------------------------------------
+; drawbonnet - the orange bonnet, four rows that get wider downwards
+; (x and width of every row come from bonnet_rows)
+; ------------------------------------------------------------
+drawbonnet:   push ax
+              push cx
+              push dx
+              push si
+              mov si, bonnet_rows
+              mov cx, 4                 ; four rows
+              mov dx, 18                ; first screen row of the bonnet
+bonnet_row_loop:        mov al, [si]
+              xor ah, ah
+              push ax                   ; x
+              push dx                   ; y
+              mov al, [si+1]
+              xor ah, ah
+              push ax                   ; width
+              mov ax, 1
+              push ax
+              mov ax, ORANGE
+              push ax
+              call fillrect
+              add si, 2
+              inc dx
+              loop bonnet_row_loop
+              pop si
+              pop dx
+              pop cx
               pop ax
               ret

@@ -9,6 +9,7 @@ jmp start
 ; ---- graphics and vehicle modules ----
 %include "src/scene.asm"
 %include "src/cars.asm"
+%include "src/dash.asm"
 %include "src/render.asm"
 
 start:  
