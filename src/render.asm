@@ -14,4 +14,5 @@ drawframe:
 			  call drawbonnet           ; orange bonnet
               call drawdash             ; black dashboard
 			  call drawhud              ; distance, score, time bar
+			  call drawwheel            ; steering wheel
               ret
