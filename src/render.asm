@@ -10,4 +10,5 @@ drawframe:
               call clrbuf
 			  call drawbg               ; sky and grass
 			  call drawroad             ; road with lane lines
+			  call drawtraffic          ; the other cars
               ret
