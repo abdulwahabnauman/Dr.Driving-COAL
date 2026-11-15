@@ -1,18 +1,22 @@
 ; ---- data of this module ----
+HORIZON       equ 9                     ; first screen row of the ground
 player_lane:        db 1                      ; lane of the player: 0 left, 1 middle, 2 right
+scroll:       db 0                      ; moves the dashed lane lines
+road_left_edge:        db 38, 34, 30, 26, 22, 18, 14, 10, 6     ; left edge of the road
+road_right_edge:        db 42, 46, 50, 54, 58, 62, 66, 70, 74    ; right edge of the road
 lane_spacing:      db  1,  4,  7,  9, 12, 15, 17, 20, 23    ; distance between lane centres
 lane_centre_column:       db 39,40,41,  36,40,44,  33,40,47         ; centre column of lane 0,1,2
               db 31,40,49,  28,40,52,  25,40,55
               db 23,40,57,  20,40,60,  17,40,63
 
-; ==============================================================
+; =================================================
 ;  scene.asm  -  sky, ground, road and lane lines
 ;
 ;  The picture is a perspective view with nine rows below the horizon
 ;  (row t = 0 is far away, t = 8 is right in front of the bonnet).
 ;  Lane x positions come from the tables in data.asm; the camera moves
 ;  sideways when the player changes lane (get_camera_shift).
-; ==============================================================
+; ==================================================
 
 ; ------------------------------------------------------------
 ; get_camera_shift - sideways camera shift of picture row t
@@ -86,4 +90,98 @@ drawbg:
               mov ax, GRASS
               push ax
               call fillrect
+              ret
+	
+; drawroad - the three lane road.  For each of the 9 rows:
+;    a grey strip from the left to the right road edge,
+;    a white cell on each road edge,
+;    a dashed white cell on each of the two lane borders.
+; The dashes move with 'scroll' (changed by the game in Phase 2).
+
+drawroad:     push ax
+              push bx
+              push cx
+              push dx
+              push si
+              push di
+              xor si, si                ; si = t
+road_row_loop:        mov ax, si
+              call get_camera_shift
+              mov cx, ax                ; cx = camera shift of this row
+              mov dx, si
+              add dx, HORIZON           ; dx = screen row
+              mov bx, si
+              xor ah, ah
+              mov al, [road_left_edge+bx]
+              add ax, cx
+              push ax                   ; x of the road strip
+              push dx                   ; y
+              mov al, [road_right_edge+bx]
+              sub al, [road_left_edge+bx]
+              inc al
+              xor ah, ah
+              push ax                   ; width
+              mov ax, 1               ; height
+              push ax
+              mov ax, ROAD
+              push ax
+              call fillrect
+              ; white road edges
+              xor ah, ah
+              mov al, [road_left_edge+bx]
+              add ax, cx
+              push ax
+              push dx
+              mov ax, 0xF020
+              push ax
+              call putcell
+              xor ah, ah
+              mov al, [road_right_edge+bx]
+              add ax, cx
+              push ax
+              push dx
+              mov ax, 0xF020
+              push ax
+              call putcell
+              ; dashed lane borders (not on the far row, they would touch)
+              cmp si, 0
+              je road_next_row
+              mov ax, si
+              sub al, [scroll]
+              and al, 3                 ; masking, Section 4.6
+              cmp al, 2
+              jae road_next_row                ; gap of the dash pattern
+              mov ax, si
+              mov bl, 3
+              mul bl
+              mov di, ax                ; di = t * 3
+              mov al, [lane_centre_column+di]
+              add al, [lane_centre_column+di+1]
+              shr al, 1                 ; border between lane 0 and 1
+              xor ah, ah
+              add ax, cx
+              push ax
+              push dx
+              mov ax, 0xF020
+              push ax
+              call putcell
+              mov al, [lane_centre_column+di+1]
+              add al, [lane_centre_column+di+2]
+              shr al, 1                 ; border between lane 1 and 2
+              xor ah, ah
+              add ax, cx
+              push ax
+              push dx
+              mov ax, 0xF020
+              push ax
+              call putcell
+road_next_row:       inc si
+              cmp si, 9
+              jne road_row_loop
+              pop di
+              pop si
+              pop dx
+              pop cx
+              pop bx
+              pop ax
               ret

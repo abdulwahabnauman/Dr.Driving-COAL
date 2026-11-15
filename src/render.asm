@@ -9,4 +9,5 @@ drawframe:
               push ax
               call clrbuf
 			  call drawbg               ; sky and grass
+			  call drawroad             ; road with lane lines
               ret
