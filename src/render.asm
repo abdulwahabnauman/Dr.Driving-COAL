@@ -13,4 +13,5 @@ drawframe:
 			  call drawtraffic          ; the other cars
 			  call drawbonnet           ; orange bonnet
               call drawdash             ; black dashboard
+			  call drawhud              ; distance, score, time bar
               ret
