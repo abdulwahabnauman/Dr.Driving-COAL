@@ -8,6 +8,8 @@ K_SPACE       equ 4
 TRAFFIC_STEP   equ 42                    ; traffic closes in by itself (1/256 m per frame)
 REVERSE_STEP       equ 11                    ; reverse speed (1/256 m per frame)
 TRAFFIC_PERIOD     equ 80*256                ; repeat distance of the traffic pattern
+COLLISION_DISTANCE      equ 384                   ; closer than 1.5 m = collision
+
 lane_pattern:      db 1,0,2,1,2,0,0,2,1,1,0,2           ; the repeating lane pattern
 pattern_index:       db 0
 scroll_accumulator:    dw 0
@@ -100,6 +102,9 @@ lane_pattern_done:        pop si
 ; updatetraffic - the cars come towards the player.  Each frame every
 ; car gets closer by (our own step + TRAFFIC_STEP).  A car that has been
 ; passed reappears one pattern period (80 m) further away.
+; A car closer than COLLISION_DISTANCE in OUR lane is a collision: the car stops,
+; the score drops by 50 and that car is moved far away again.
+
 ; ------------------------------------------------------------
 updatetraffic: push ax
               push bx
@@ -111,11 +116,18 @@ updatetraffic: push ax
 traffic_update_loop:        mov di, bx
               shl di, 1
               sub [car_distance+di], cx
+              cmp word [car_distance+di], COLLISION_DISTANCE
+              jg traffic_update_next                 ; still far away
               cmp word [car_distance+di], 0
-              jge traffic_update_next
-              add word [car_distance+di], TRAFFIC_PERIOD
+              jl traffic_respawn               ; already behind us
+              mov al, [car_lane+bx]
+              cmp al, [player_lane]
+              jne traffic_update_next                ; close, but in another lane
+              call handle_crash              ; same lane: collision!
+traffic_respawn:     add word [car_distance+di], TRAFFIC_PERIOD
               call assign_next_lane
 traffic_update_next:       inc bx
+
               cmp bx, CAR_COUNT
               jne traffic_update_loop
               pop di
@@ -123,7 +135,35 @@ traffic_update_next:       inc bx
               pop bx
               pop ax
               ret
-			  
+;------------------------------------------------------------
+; updateresources - the time bar drains by one frame, the fuel bar
+; drains while the car is moving (more at higher speed).
+; ------------------------------------------------------------
+updateresources: push ax
+              push bx
+              cmp word [time_left], 0
+              je resources_fuel
+              dec word [time_left]
+resources_fuel:       cmp word [crash_timer], 0
+              je resources_after_crash_timer
+              dec word [crash_timer]
+resources_after_crash_timer:    mov ax, [speed]
+              cmp ax, 0
+              jne resources_use_fuel
+              cmp byte [reverse], 0
+              je resources_done                  ; standing still uses no fuel
+resources_use_fuel:        mov bl, 8
+              div bl                    ; al = speed / 8
+              xor ah, ah
+              inc ax                    ; fuel used this frame
+              sub [fuel], ax
+              jae resources_done
+              mov word [fuel], 0        ; the tank is empty
+resources_done:        pop bx
+              pop ax
+              ret
+
+	  
 			  
 ; ------------------------------------------------------------
 ; updatescroll - the dashes of the lane lines move with the speed
