@@ -10,7 +10,7 @@ REVERSE_STEP       equ 11                    ; reverse speed (1/256 m per frame)
 TRAFFIC_PERIOD     equ 80*256                ; repeat distance of the traffic pattern
 lane_pattern:      db 1,0,2,1,2,0,0,2,1,1,0,2           ; the repeating lane pattern
 pattern_index:       db 0
-
+scroll_accumulator:    dw 0
 ; ------------------------------------------------------------
 ; updatespeed - the pedals
 
@@ -121,5 +121,20 @@ traffic_update_next:       inc bx
               pop di
               pop cx
               pop bx
+              pop ax
+              ret
+			  
+			  
+; ------------------------------------------------------------
+; updatescroll - the dashes of the lane lines move with the speed
+; ------------------------------------------------------------
+updatescroll: push ax
+              mov ax, [scroll_accumulator]
+              add ax, [speed]
+              cmp ax, 100
+              jb scroll_store
+              sub ax, 100
+              inc byte [scroll]         ; one step of the dash pattern
+scroll_store:         mov [scroll_accumulator], ax
               pop ax
               ret
