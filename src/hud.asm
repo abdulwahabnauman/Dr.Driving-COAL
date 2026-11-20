@@ -12,6 +12,7 @@ msg_time_label:    db 'Time', 0
 msg_distance:      db 'DIST ', 0
 msg_of_max:        db ' / 1000 m', 0
 msg_score:         db 'SCORE ', 0
+msg_crash:         db ' CRASH!  -50 ', 0
 
 wheel_straight:    db 20, 10
         db '......ggggyygg......'
@@ -76,9 +77,9 @@ drawtimebar:
     pop ax
     ret
 
-; ---------------------------------------
-; drawhud - distance, score and time bar
-; ---------------------------------------
+; -------------------------------------------------------------
+; drawhud - distance, score and time bar and the CRASH message
+; -------------------------------------------------------------
 drawhud:      
     push ax
     mov ax, 6
@@ -129,6 +130,18 @@ drawhud:
     push ax
     call printnum
     call drawtimebar
+    cmp word [crash_timer], 0
+    je hud_no_crash
+    mov ax, 33
+    push ax
+    mov ax, 11
+    push ax
+    mov ax, 0x4F            ; white on red
+    push ax
+    mov ax, msg_crash
+    push ax
+    call printstr
+hud_no_crash:    
     pop ax
     ret
 

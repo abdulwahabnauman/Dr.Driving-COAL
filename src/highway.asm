@@ -11,6 +11,7 @@ level:   db 1                   ; 1 = highway, 2 = parking
 max_speed:     dw 120           ; speed limit of the current level
 reverse:       db 0             ; 1 while reversing
 player_step:   dw 0             ; signed movement per frame (1/256 m)
+crash_timer:   dw 0             ; frames the CRASH message stays visible
 
 ; ------------------------------------------
 ; clearkeys - forget all pending key events 
@@ -57,6 +58,7 @@ inithighway:
     mov byte [car_lane+2], 2
     mov byte [car_lane+3], 1
     mov byte [pattern_index], 0
+    mov word [crash_timer], 0
     call clearkeys
     ret
 
@@ -98,4 +100,22 @@ lane_check_right:
     je lane_done                  ; already in the right lane
     inc byte [player_lane]
 lane_done:        
+    ret
+
+; -------------------------------------
+; handle_crash - the car hit something
+; stop, lose 50 points but not below 0
+; -------------------------------------    
+handle_crash:      
+    push ax
+    mov word [speed], 0
+    mov word [player_step], 0
+    mov ax, [score]
+    sub ax, 50
+    jae crash_score_ok
+    xor ax, ax
+crash_score_ok:         
+    mov [score], ax
+    mov word [crash_timer], 30 ; show "CRASH" for one second
+    pop ax
     ret
