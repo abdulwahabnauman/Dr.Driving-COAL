@@ -48,6 +48,15 @@ inithighway:
     mov byte [scroll], 0
     mov byte [reverse], 0
     mov word [player_step], 0
+    mov word [car_distance], 20*256   ; the four cars start 20, 40, 60, 80 m ahead
+    mov word [car_distance+2], 40*256
+    mov word [car_distance+4], 60*256
+    mov word [car_distance+6], 80*256
+    mov byte [car_lane], 1
+    mov byte [car_lane+1], 0
+    mov byte [car_lane+2], 2
+    mov byte [car_lane+3], 1
+    mov byte [pattern_index], 0
     call clearkeys
     ret
 
@@ -61,6 +70,7 @@ highway_loop:
     call updatespeed          ; Up / Space / Down
     call calculate_step       ; speed is distance per frame
     call updatelane           ; Left / Right
+    call updatetraffic        ; move other cars
     call drawframe
     call present
     cmp byte [key_was_pressed+K_ESC], 1
