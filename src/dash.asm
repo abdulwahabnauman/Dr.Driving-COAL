@@ -89,7 +89,7 @@ drawspeedbox:
     ret
 
 ; ----------------------------------------------------------
-; drawfuelbar - 14 cell bar, filled part = fuel / 860 cells
+; drawfuelbar - 14 cell bar, filled part = fuel / 860 cells,red when low
 ; ----------------------------------------------------------
 drawfuelbar:  
     push ax
@@ -122,6 +122,11 @@ drawfuelbar:
     div bx
     mov cx, ax                ; cx = cells to fill
     mov bx, 0xA0              ; bright green
+	              cmp word [fuel], 3000
+              jae fuel_colour_chosen
+              mov bx, 0x40              ; fuel is low: the bar turns red
+fuel_colour_chosen:
+
     mov ax, 47
     push ax
     mov ax, 23
