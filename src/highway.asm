@@ -1,7 +1,6 @@
 ; ====================================================================
 ;  highway.asm - start values, game loop, lanes, crash, odometer, end
 ; ====================================================================
-%include "src/input.asm"
 ; ---- data ----
 FUEL_TANK_SIZE   equ 12040      ; fuel tank size
 K_ESC    equ 5
@@ -57,6 +56,8 @@ runhighway:
     call inithighway
 highway_loop:       
     call waitframe            ; one frame per timer tick
+    call updatespeed          ; Up / Space / Down
+    call calculate_step       ; speed is distance per frame
     call drawframe
     call present
     cmp byte [key_was_pressed+K_ESC], 1
