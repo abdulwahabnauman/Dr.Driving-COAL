@@ -73,6 +73,7 @@ highway_loop:
     call calculate_step       ; speed is distance per frame
     call updatelane           ; Left / Right
     call updatetraffic        ; move other cars
+    call updateresources      ; time and fuel
     call drawframe
     call present
     cmp byte [key_was_pressed+K_ESC], 1
