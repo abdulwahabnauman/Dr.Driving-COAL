@@ -3,6 +3,8 @@
 ; ====================================================================
 ; ---- data ----
 FUEL_TANK_SIZE   equ 12040      ; fuel tank size
+K_LEFT   equ 2
+K_RIGHT  equ 3
 K_ESC    equ 5
 level:   db 1                   ; 1 = highway, 2 = parking
 
@@ -58,9 +60,32 @@ highway_loop:
     call waitframe            ; one frame per timer tick
     call updatespeed          ; Up / Space / Down
     call calculate_step       ; speed is distance per frame
+    call updatelane           ; Left / Right
     call drawframe
     call present
     cmp byte [key_was_pressed+K_ESC], 1
     jne highway_loop
     mov byte [key_was_pressed+K_ESC], 0 ; Esc leaves the level
     ret                       
+
+; -----------------------------------------------------
+; updatelane - Left / Right arrow one lane to the side
+; Already at the edge lane nothing happens 
+; key_was_pressed is set once per key press by the ISR
+; -----------------------------------------------------
+updatelane:   
+    cmp byte [key_was_pressed+K_LEFT], 0
+    je lane_check_right
+    mov byte [key_was_pressed+K_LEFT], 0
+    cmp byte [player_lane], 0
+    je lane_check_right                ; already in the left lane
+    dec byte [player_lane]
+lane_check_right:      
+    cmp byte [key_was_pressed+K_RIGHT], 0
+    je lane_done
+    mov byte [key_was_pressed+K_RIGHT], 0
+    cmp byte [player_lane], 2
+    je lane_done                  ; already in the right lane
+    inc byte [player_lane]
+lane_done:        
+    ret
