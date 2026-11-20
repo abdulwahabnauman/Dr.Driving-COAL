@@ -4,7 +4,12 @@
 K_UP          equ 0                     ; index of the key in key_scancodes
 K_DOWN        equ 1
 K_SPACE       equ 4
+
+TRAFFIC_STEP   equ 42                    ; traffic closes in by itself (1/256 m per frame)
 REVERSE_STEP       equ 11                    ; reverse speed (1/256 m per frame)
+TRAFFIC_PERIOD     equ 80*256                ; repeat distance of the traffic pattern
+lane_pattern:      db 1,0,2,1,2,0,0,2,1,1,0,2           ; the repeating lane pattern
+pattern_index:       db 0
 
 ; ------------------------------------------------------------
 ; updatespeed - the pedals
@@ -69,6 +74,51 @@ calculate_step:     push ax
               neg ax                    ; moving backwards
 step_done:        mov [player_step], ax
               pop dx
+              pop cx
+              pop bx
+              pop ax
+              ret
+; ------------------------------------------------------------
+; assign_next_lane - give car bx the next lane of the repeating lane pattern
+; ------------------------------------------------------------
+assign_next_lane:      push ax
+              push si
+              mov al, [pattern_index]
+              xor ah, ah
+              mov si, ax
+              mov al, [lane_pattern+si]
+              mov [car_lane+bx], al
+              inc byte [pattern_index]
+              cmp byte [pattern_index], 12
+              jb lane_pattern_done
+              mov byte [pattern_index], 0      ; the pattern repeats
+lane_pattern_done:        pop si
+              pop ax
+              ret
+
+; ------------------------------------------------------------
+; updatetraffic - the cars come towards the player.  Each frame every
+; car gets closer by (our own step + TRAFFIC_STEP).  A car that has been
+; passed reappears one pattern period (80 m) further away.
+; ------------------------------------------------------------
+updatetraffic: push ax
+              push bx
+              push cx
+              push di
+              mov cx, [player_step]
+              add cx, TRAFFIC_STEP       ; how much closer the cars get
+              xor bx, bx
+traffic_update_loop:        mov di, bx
+              shl di, 1
+              sub [car_distance+di], cx
+              cmp word [car_distance+di], 0
+              jge traffic_update_next
+              add word [car_distance+di], TRAFFIC_PERIOD
+              call assign_next_lane
+traffic_update_next:       inc bx
+              cmp bx, CAR_COUNT
+              jne traffic_update_loop
+              pop di
               pop cx
               pop bx
               pop ax

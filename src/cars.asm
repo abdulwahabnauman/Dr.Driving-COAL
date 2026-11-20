@@ -3,12 +3,23 @@
 ;  cars.asm  -  the other cars (and, in the parking lot, the cones)
 ; ==============================================================
 ; ---- data ----
-scratch_x:         dw 0                      ; scratch words used by the drawing code
-scratch_y:         dw 0
-scratch_width:         dw 0
-scratch_height:        dw 0
-car_width_table:       db 1, 3, 5, 5, 7, 9, 9, 11, 13           ; car width at row t
-car_height_table:      db 1, 1, 1, 2, 2, 2, 3,  3,  3           ; car height at row t
+ CAR_COUNT         equ 4                     ; number of traffic cars
+ scratch_x:         dw 0                      ; scratch words used by the drawing code
+ scratch_y:         dw 0
+ scratch_width:         dw 0
+ scratch_height:         dw 0
+
+ car_distance:         dw 20*256, 40*256, 60*256, 80*256    ; distance ahead (1/256 m)
+ car_lane:      db 1, 0, 2, 1
+ car_colour:       db 0x10, 0xF0, 0xB0, 0x40            ; blue, white, teal, red
+ car_width_table:         db 1, 3, 5, 5, 7, 9, 9, 11, 13           ; car width at row t
+ car_height_table:         db 1, 1, 1, 2, 2, 2, 3,  3,  3           ; car height at row t
+
+ ; metres ahead (0..63)  ->  picture row t.  t = 8 means "right at the bonnet".
+ distance_to_row:  db 8,8,7,6,5,4,4,4,3,3,3,3,3,2,2,2
+        db 2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1
+        db 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+        db 1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0
 
 ; ---------------------------------------------------------------------------------------------------
 ; drawcar - a car seen from behind, drawn from simple rectangles
@@ -100,28 +111,51 @@ car_done:
     pop bp
     ret 6
 
-; drawtraffic - Phase 1: three cars at fixed places
-
-drawtraffic:
-    mov ax, 0               ; blue car, left lane, row 5
-    push ax
-    mov ax, 5
-    push ax
-    mov ax, 0x10
-    push ax
-    call drawcar
-    mov ax, 1               ; teal car, middle lane, far away
-    push ax
-    mov ax, 2
-    push ax
-    mov ax, 0xB0
-    push ax
-    call drawcar
-    mov ax, 2               ; red car, right lane, row 7
-    push ax
-    mov ax, 7
-    push ax
-    mov ax, 0x40
-    push ax
-    call drawcar
-    ret
+; ------------------------------------------------------------
+; drawtraffic - Phase 2: the moving cars.
+; Painter's algorithm: rows are drawn from the far row (0) to the near
+; row (8) and in each pass every car that belongs to that row is drawn,
+; so near cars always cover far cars.
+; z of a car is its distance ahead in 1/256 m; distance_to_row[z>>8] gives its row.
+; ------------------------------------------------------------
+drawtraffic:  push ax
+              push bx
+              push cx
+              push di
+              push si
+              xor si, si                ; si = row being drawn
+traffic_row_loop:        xor bx, bx                ; bx = car number
+traffic_car_loop:        mov di, bx
+              shl di, 1
+              mov ax, [car_distance+di]         ; distance of this car
+              cmp ax, 0
+              jl traffic_next_car                 ; already behind us
+              mov cl, 8
+              shr ax, cl                ; metres ahead
+              cmp ax, 64
+              jae traffic_next_car                ; beyond the horizon
+              mov di, ax
+              mov al, [distance_to_row+di]        ; row of this car
+              xor ah, ah
+              cmp ax, si
+              jne traffic_next_car                ; belongs to another pass
+              xor ah, ah
+              mov al, [car_lane+bx]
+              push ax                   ; lane
+              push si                   ; row
+              mov al, [car_colour+bx]
+              xor ah, ah
+              push ax                   ; colour
+              call drawcar
+traffic_next_car:       inc bx
+              cmp bx, CAR_COUNT
+              jne traffic_car_loop
+              inc si
+              cmp si, 9
+              jne traffic_row_loop
+              pop si
+              pop di
+              pop cx
+              pop bx
+              pop ax
+              ret
