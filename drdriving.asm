@@ -15,6 +15,8 @@ jmp start
 %include "src/render.asm"
 %include "src/input.asm"
 %include "src/hooks.asm"
+%include "src/vehicle.asm"
+
 
 start:  
 call setupvideo           ; prepare the screen
