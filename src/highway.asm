@@ -6,7 +6,9 @@ FUEL_TANK_SIZE   equ 12040      ; fuel tank size
 K_LEFT   equ 2
 K_RIGHT  equ 3
 K_ESC    equ 5
-level:   db 1                   ; 1 = highway, 2 = parking
+K_ENTER       equ 8
+level:        db 1              ; 1 = highway, 2 = parking
+endcode:      db 0
 
 max_speed:     dw 120           ; speed limit of the current level
 reverse:       db 0             ; 1 while reversing
@@ -14,6 +16,11 @@ player_step:   dw 0             ; signed movement per frame (1/256 m)
 crash_timer:   dw 0             ; frames the CRASH message stays visible
 odometer:      dw 0, 0          ; odometer, 32 bit, in 1/256 m
 last_meters:   dw 0
+msg_level_complete:   db 'LEVEL COMPLETE!', 0
+msg_time_up:          db 'TIME IS UP!', 0
+msg_out_of_fuel:      db 'OUT OF FUEL!', 0
+msg_press_enter:      db 'Press Enter to continue', 0
+end_messages:         dw msg_level_complete, msg_time_up, msg_out_of_fuel
 
 ; ------------------------------------------
 ; clearkeys - forget all pending key events 
@@ -84,10 +91,27 @@ highway_loop:
     call updatescroll         ; lane line animation
     call drawframe
     call present
-    cmp byte [key_was_pressed+K_ESC], 1
-    jne highway_loop
-    mov byte [key_was_pressed+K_ESC], 0 ; Esc leaves the level
-    ret                       
+    call checkend             ; ax = 0 playing, 1 done, 2 time, 3 fuel, 4 Esc
+    cmp ax, 0
+    je highway_loop
+    cmp ax, 4
+    je highway_exit
+    cmp ax, 1
+    jne highway_show_message
+    mov ax, [time_left]       ; time left is turned into bonus points
+    xor dx, dx
+    mov bx, 10
+    div bx
+    add [score], ax
+    mov ax, 1
+highway_show_message:        
+    dec ax
+    shl ax, 1
+    mov bx, ax
+    push word [end_messages+bx]    ; message for this ending
+    call showdialog
+highway_exit:       
+    ret                   
 
 ; -----------------------------------------------------
 ; updatelane - Left / Right arrow one lane to the side
@@ -169,3 +193,122 @@ no_new_metre:
     pop bx
     pop ax
     ret
+
+; ----------------------------------
+; checkend - has the level ended?
+; returns ax 
+;         0 keep playing, 
+;         1 level complete (1000 m)
+;         2 time over
+;         3 out of fuel
+;         4 Esc pressed 
+; ----------------------------------
+checkend:     
+    cmp byte [key_was_pressed+K_ESC], 1
+    jne check_distance
+    mov byte [key_was_pressed+K_ESC], 0
+    mov ax, 4
+    ret
+check_distance:          
+    cmp word [meters], 1000
+    jb check_time
+    mov ax, 1
+    ret
+check_time:          
+    cmp word [time_left], 0
+    jne check_fuel
+    mov ax, 2
+    ret
+check_fuel:          
+    cmp word [fuel], 0
+    jne check_still_playing
+    mov ax, 3
+    ret
+check_still_playing:          
+    xor ax, ax
+    ret
+
+; -------------------------------------------------
+; showdialog - a message box over the last picture 
+; waiting for 'Enter' key
+; [bp+4] = address of the message
+; -------------------------------------------------
+showdialog:   
+    push bp
+    mov bp, sp
+    push ax
+    push bx
+    mov ax, 21
+    push ax
+    mov ax, 8
+    push ax
+    mov ax, 38
+    push ax
+    mov ax, 8
+    push ax
+    mov ax, ORANGE
+    push ax
+    call fillrect             ; orange frame
+    mov ax, 22
+    push ax
+    mov ax, 9
+    push ax
+    mov ax, 36
+    push ax
+    mov ax, 6
+    push ax
+    mov ax, BLACK
+    push ax
+    call fillrect             ; black inside
+    push word [bp+4]
+    call string_length        ; ax = length of the message
+    shr ax, 1
+    mov bx, 40
+    sub bx, ax                ; x that centres the message
+    push bx
+    mov ax, 10
+    push ax
+    mov ax, 0x0E              ; yellow
+    push ax
+    push word [bp+4]
+    call printstr
+    mov ax, 33
+    push ax
+    mov ax, 12
+    push ax
+    mov ax, 0x0F
+    push ax
+    mov ax, msg_score
+    push ax
+    call printstr
+    mov ax, 39
+    push ax
+    mov ax, 12
+    push ax
+    mov ax, 0x0F
+    push ax
+    push word [score]
+    mov ax, 5
+    push ax
+    call printnum
+    mov ax, 28
+    push ax
+    mov ax, 13
+    push ax
+    mov ax, 0x07
+    push ax
+    mov ax, msg_press_enter
+    push ax
+    call printstr
+    call present
+dialog_wait_key:       
+    cmp byte [key_was_pressed+K_ENTER], 0
+    jne dialog_done
+    cmp byte [key_was_pressed+K_ESC], 0
+    je dialog_wait_key
+dialog_done:        
+    call clearkeys
+    pop bx
+    pop ax
+    pop bp
+    ret 2
