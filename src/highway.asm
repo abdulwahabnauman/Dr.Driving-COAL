@@ -64,6 +64,7 @@ inithighway:
     mov word [odometer], 0
     mov word [odometer+2], 0
     mov word [last_meters], 0
+    mov word [scroll_accumulator], 0
     call clearkeys
     ret
 
@@ -80,6 +81,7 @@ highway_loop:
     call updatetraffic        ; move other cars
     call updateresources      ; time and fuel
     call move_car             ; distance and score
+    call updatescroll         ; lane line animation
     call drawframe
     call present
     cmp byte [key_was_pressed+K_ESC], 1
