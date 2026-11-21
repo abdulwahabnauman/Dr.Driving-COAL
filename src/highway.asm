@@ -12,6 +12,8 @@ max_speed:     dw 120           ; speed limit of the current level
 reverse:       db 0             ; 1 while reversing
 player_step:   dw 0             ; signed movement per frame (1/256 m)
 crash_timer:   dw 0             ; frames the CRASH message stays visible
+odometer:      dw 0, 0          ; odometer, 32 bit, in 1/256 m
+last_meters:   dw 0
 
 ; ------------------------------------------
 ; clearkeys - forget all pending key events 
@@ -59,6 +61,9 @@ inithighway:
     mov byte [car_lane+3], 1
     mov byte [pattern_index], 0
     mov word [crash_timer], 0
+    mov word [odometer], 0
+    mov word [odometer+2], 0
+    mov word [last_meters], 0
     call clearkeys
     ret
 
@@ -74,6 +79,7 @@ highway_loop:
     call updatelane           ; Left / Right
     call updatetraffic        ; move other cars
     call updateresources      ; time and fuel
+    call move_car             ; distance and score
     call drawframe
     call present
     cmp byte [key_was_pressed+K_ESC], 1
@@ -118,5 +124,46 @@ handle_crash:
 crash_score_ok:         
     mov [score], ax
     mov word [crash_timer], 30 ; show "CRASH" for one second
+    pop ax
+    ret
+
+; --------------------------------------------------
+; move_car - odometer, distance in metres and score
+; The odometer is a 32 bit number in 1/256 m
+; Requires ADD/ADC and SUB/SBB  
+;
+; Metres = odometer / 256
+; Score: +10 for every new metre
+; --------------------------------------------------
+move_car:     
+    push ax
+    push bx
+    push dx
+    mov ax, [player_step]
+    cmp ax, 0
+    jl move_backward
+    add [odometer], ax             ; forward: 32 bit addition
+    adc word [odometer+2], 0
+    jmp update_meters
+move_backward:       
+    neg ax
+    sub [odometer], ax             ; reverse: 32 bit subtraction
+    sbb word [odometer+2], 0
+    jnc update_meters
+    mov word [odometer], 0         ; never below the start line
+    mov word [odometer+2], 0
+update_meters:     
+    mov ax, [odometer+1]           ; bytes 1 and 2 of the odometer = odometer / 256
+    mov [meters], ax
+    sub ax, [last_meters]
+    jbe no_new_metre               ; no new metre or going backwards
+    mov bx, 10
+    mul bx
+    add [score], ax
+no_new_metre:    
+    mov ax, [meters]
+    mov [last_meters], ax
+    pop dx
+    pop bx
     pop ax
     ret
