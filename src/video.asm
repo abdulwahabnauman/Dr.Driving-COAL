@@ -361,6 +361,32 @@ number_output_loop:
     pop bp
     ret 10
 
+; ---------------------------------------------------
+; string_length - length of a zero terminated string
+; [bp+4] = address of the string        
+; returns ax = length
+; ---------------------------------------------------
+string_length:       
+    push bp
+    mov bp, sp
+    push cx
+    push di
+    push es
+    push cs
+    pop es
+    mov di, [bp+4]
+    xor al, al                ; look for the terminating zero
+    mov cx, 0xFFFF
+    cld
+    repne scasb
+    mov ax, 0xFFFE
+    sub ax, cx                ; length = 0xFFFE - remaining count
+    pop es
+    pop di
+    pop cx
+    pop bp
+    ret 2
+
 ; --------------------------------------------------------------------
 ; drawsprite - draw a sprite made of coloured cells
 ; [bp+8] = x 
