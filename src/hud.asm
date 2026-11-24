@@ -26,6 +26,8 @@ wheel_straight:    db 20, 10
         db '...ggggg.GG.ggggg...'
         db '......gggggggg......'
 
+msg_banner_highway:     db ' HIGHWAY ', 0x07, ' LEVEL 1 ', 0
+msg_banner_parking:     db ' PARKING ', 0x07, ' LEVEL 2 ', 0
 ; ------------------------------------------------------------------------------------------------
 ; drawtimebar - vertical bar on the left of screen
 ; The track is black, the red part grows from the bottom and has (time_left * 16 / time_max) rows
@@ -82,6 +84,8 @@ drawtimebar:
 ; -------------------------------------------------------------
 drawhud:      
     push ax
+    cmp byte [level], 1
+    jne hud_score               ; the parking level has no distance
     mov ax, 6
     push ax
     mov ax, 0
@@ -110,6 +114,7 @@ drawhud:
     mov ax, msg_of_max
     push ax
     call printstr
+hud_score:
     mov ax, 6
     push ax
     mov ax, 1
@@ -157,5 +162,28 @@ drawwheel:
     mov ax, wheel_straight
     push ax
     call drawsprite
+    pop ax
+    ret
+
+; -------------------------------------------------------
+; drawbanner - black pill with the level name at the top
+; -------------------------------------------------------
+drawbanner:   
+    push ax
+    push bx
+    mov bx, msg_banner_parking
+    cmp byte [level], 2
+    je banner_text_chosen
+    mov bx, msg_banner_highway
+banner_text_chosen:
+    mov ax, 30
+    push ax
+    mov ax, 0
+    push ax
+    mov ax, 0x0F
+    push ax
+    push bx
+    call printstr
+    pop bx
     pop ax
     ret
