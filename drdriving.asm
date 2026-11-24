@@ -23,9 +23,22 @@ jmp start
 start:  
 call setupvideo           ; prepare the screen
 call installhooks         ; custom keyboard + timer interrupts
-call runhighway           ; play the highway level
+menu_again:    
+    call showmenu         ; returns ax = 1 highway, 2 parking, 0 exit
+    cmp ax, 1
+    je play_highway
+    cmp ax, 2
+    je play_parking
+    jmp quit_game
+play_highway:    
+    call runhighway       ; play the highway level
+    jmp menu_again
+play_parking:    
+    call runparking       ; play the parking level
+    jmp menu_again
+
+quit_game: 
 call removehooks          ; give the interrupts back to DOS
 call restoretext          ; back to normal text mode
-
 mov ax, 0x4c00           
 int 0x21
