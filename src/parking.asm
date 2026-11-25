@@ -4,6 +4,9 @@
 
 ; ---- data ----
 PARKING_TIME_LIMIT   equ 2700   ; 90 seconds for parking level
+msg_touched:         db 'YOU TOUCHED AN OBJECT!', 0
+msg_parked:          db 'PARKED SUCCESSFULLY!', 0
+parking_messages:    dw msg_parked, msg_touched, msg_time_up, msg_out_of_fuel
 
 runparking:   
     call initparking
@@ -18,9 +21,17 @@ parking_loop:
     call getsensor
     call drawparkframe
     call present
-    cmp byte [key_was_pressed+K_ESC], 1
-    jne parking_loop
-    mov byte [key_was_pressed+K_ESC], 0
+    call checkparking  ; 0 play,1 parked,2 touched,3 time,4 fuel,5 Esc
+    cmp ax, 0
+    je parking_loop
+    cmp ax, 5
+    je parking_exit
+    dec ax
+    shl ax, 1
+    mov bx, ax
+    push word [parking_messages+bx]
+    call showdialog
+parking_exit:       
     ret
 
 ; ---------------------------------------
@@ -54,4 +65,52 @@ moveparking:
     mov word [parking_position], 0        ; cannot reverse past the start
 position_ok:         
     pop ax
+    ret
+
+; ----------------------------
+; checkparking - returns ax
+;         0 keep playing
+;         1 parked
+;         2 touched an object
+;         3 time over
+;         4 out of fuel
+;         5 Esc
+; ----------------------------
+checkparking: 
+    push bx
+    push di
+    xor bx, bx
+touch_object_loop:        
+    mov al, [object_lane+bx]
+    cmp al, [player_lane]
+    jne touch_next_object            ; other lane cannot touch
+    mov di, bx
+    shl di, 1
+    mov ax, [object_position+di]
+    sub ax, [parking_position]       ; distance to the object
+    cmp ax, 128
+    jg touch_next_object             ; more than half a metre ahead
+    cmp ax, -1024
+    jl touch_next_object             ; long behind us
+    mov word [speed], 0
+    mov ax, 2                        ; touched!
+    jmp check_parking_done
+touch_next_object:       
+    inc bx
+    cmp bx, PARKING_OBJECT_COUNT
+    jne touch_object_loop
+    mov ax, 3
+    cmp word [time_left], 0
+    je check_parking_done
+    mov ax, 4
+    cmp word [fuel], 0
+    je check_parking_done
+    xor ax, ax
+    cmp byte [key_was_pressed+K_ESC], 1
+    jne check_parking_done
+    mov byte [key_was_pressed+K_ESC], 0
+    mov ax, 5
+check_parking_done:        
+    pop di
+    pop bx
     ret
