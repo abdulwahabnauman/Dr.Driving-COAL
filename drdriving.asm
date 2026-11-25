@@ -18,6 +18,8 @@ jmp start
 %include "src/input.asm"
 %include "src/hooks.asm"
 %include "src/vehicle.asm"
+%include "src/parkview.asm"
+
 
 
 start:  
