@@ -69,3 +69,56 @@ needle_cell_loop:          lodsb
               pop ax
               pop bp
               ret 6
+; drawfuelgauge - dial E..F, the fuel icon turns red when fuel is low
+drawfuelgauge: push ax
+              push bx
+              push cx
+              push dx
+              mov ax, [fuel]
+              xor dx, dx
+              mov bx, 1505
+              div bx
+              cmp ax, 8
+              jbe fuel_needle_ok
+              mov ax, 8
+fuel_needle_ok:         mov cx, ax
+              mov ax, 45
+              push ax
+              mov ax, 20
+              push ax
+              push cx
+              call drawdial
+              mov ax, 48
+              push ax
+              mov ax, 24
+              push ax
+              mov ax, 0x07
+              push ax
+              mov ax, msg_E
+              push ax
+              call printstr
+              mov ax, 58
+              push ax
+              mov ax, 24
+              push ax
+              mov ax, 0x07
+              push ax
+              mov ax, msg_F
+              push ax
+              call printstr
+              mov bx, 0x0ADB            ; green fuel icon
+              cmp word [fuel], 3000
+              jae fuel_icon_colour_chosen
+              mov bx, 0x0CDB            ; red: fuel is low
+fuel_icon_colour_chosen:
+              mov ax, 53
+              push ax
+              mov ax, 24
+              push ax
+              push bx
+              call putcell
+              pop dx
+              pop cx
+              pop bx
+              pop ax
+              ret
