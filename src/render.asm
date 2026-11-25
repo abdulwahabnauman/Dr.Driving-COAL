@@ -27,6 +27,7 @@ drawparkframe:
               call drawroad             ; lane lines of the lot
               call drawbay              ; the green bay with the letter P
               call drawparkobjs         ; parked cars and cones
+			  call drawsensor           ; parking sensor bar
               call drawbonnet
               call drawdash
               call drawhud

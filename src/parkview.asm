@@ -12,6 +12,12 @@ object_lane:     db 2, 0, 1, 0, 2
 object_position:      dw 14*256, 26*256, 40*256, 30*256, 30*256
 object_type:     db 0, 1, 0, 2, 2          ; 0 white car, 1 red car, 2 cone
 object_colour_table:    db 0xF0, 0x40
+sensor_distance:    dw 0xFFFF                 ; nearest object ahead (1/256 m)
+
+msg_sensor:      db 'SENSOR ', 0
+msg_metre_unit:       db ' m', 0
+msg_no_object:       db '--.-', 0
+
 
 ; drawparkbg - sky, hedge and asphalt
 drawparkbg:
@@ -177,6 +183,154 @@ object_next:       inc bx
               jne object_row_loop
               pop si
               pop di
+              pop cx
+              pop bx
+              pop ax
+              ret
+; ------------------------------------------------------------
+; getsensor - distance to the nearest object ahead in OUR lane
+; ------------------------------------------------------------
+getsensor:    push ax
+              push bx
+              push di
+              mov word [sensor_distance], 0xFFFF
+              xor bx, bx
+sensor_loop:       mov al, [object_lane+bx]
+              cmp al, [player_lane]
+              jne sensor_next_object
+              mov di, bx
+              shl di, 1
+              mov ax, [object_position+di]
+              sub ax, [parking_position]
+              jle sensor_next_object                ; behind or touching
+              cmp ax, [sensor_distance]
+              jae sensor_next_object
+              mov [sensor_distance], ax       ; a nearer object
+sensor_next_object:       inc bx
+              cmp bx, PARKING_OBJECT_COUNT
+              jne sensor_loop
+              pop di
+              pop bx
+              pop ax
+              ret
+
+; ------------------------------------------------------------
+; drawsensor - "SENSOR 0.8 m" and an 8 step bar: 3 green, 3 yellow,
+; 2 red steps; the nearer the object the more steps are lit
+; ------------------------------------------------------------
+drawsensor:   push ax
+              push bx
+              push cx
+              push dx
+              push si
+              xor si, si                ; lit steps
+              mov ax, 33
+              push ax
+              mov ax, 15
+              push ax
+              mov ax, 0x8F
+              push ax
+              mov ax, msg_sensor
+              push ax
+              call printstr
+              mov ax, [sensor_distance]
+              cmp ax, 0xFFFF
+              jne sensor_has_object
+              mov ax, 40
+              push ax
+              mov ax, 15
+              push ax
+              mov ax, 0x8F
+              push ax
+              mov ax, msg_no_object
+              push ax
+              call printstr
+              jmp sensor_show_unit
+sensor_has_object:        mov bx, 10
+              mul bx                    ; dx:ax = distance * 10
+              mov al, ah
+              mov ah, dl                ; ax = tenths of a metre
+              cmp ax, 999
+              jbe sensor_tenths_ok
+              mov ax, 999
+sensor_tenths_ok:         xor dx, dx
+              mov bx, 10
+              div bx                    ; ax = whole metres, dx = tenth
+              mov cx, dx
+              mov si, 8
+              sub si, ax                ; lit = 8 - metres  (1..8)
+              jg sensor_lit_min_ok
+              mov si, 1
+sensor_lit_min_ok:       cmp si, 8
+              jle sensor_lit_max_ok
+              mov si, 8
+sensor_lit_max_ok:       mov bx, ax
+              mov ax, 40
+              push ax
+              mov ax, 15
+              push ax
+              mov ax, 0x8F
+              push ax
+              push bx
+              mov ax, 2
+              push ax
+              call printnum
+              mov ax, 42
+              push ax
+              mov ax, 15
+              push ax
+              mov ax, 0x8F2E          ; '.'
+              push ax
+              call putcell
+              mov ax, 43
+              push ax
+              mov ax, 15
+              push ax
+              mov ax, 0x8F
+              push ax
+              push cx
+              mov ax, 1
+              push ax
+              call printnum
+sensor_show_unit:
+              mov ax, 45
+              push ax
+              mov ax, 15
+              push ax
+              mov ax, 0x8F
+              push ax
+              mov ax, msg_metre_unit
+              push ax
+              call printstr
+              xor bx, bx                ; the 8 bar steps
+sensor_bar_loop:        mov ax, 0xA0
+              cmp bx, 3
+              jb sensor_step_colour_chosen
+              mov ax, 0xE0
+              cmp bx, 6
+              jb sensor_step_colour_chosen
+              mov ax, 0xC0
+sensor_step_colour_chosen:         cmp bx, si
+              jb sensor_step_lit_chosen
+              mov ax, 0x00              ; step not lit
+sensor_step_lit_chosen:        mov cx, ax
+              mov dx, bx
+              shl dx, 1
+              add dx, 32
+              push dx
+              mov ax, 16
+              push ax
+              mov ax, 2
+              push ax
+              mov ax, 1
+              push ax
+              push cx
+              call fillrect
+              inc bx
+              cmp bx, 8
+              jne sensor_bar_loop
+              pop si
+              pop dx
               pop cx
               pop bx
               pop ax
