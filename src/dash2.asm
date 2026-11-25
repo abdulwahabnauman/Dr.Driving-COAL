@@ -56,3 +56,38 @@ speed_needle_ok:         mov cx, ax
               pop bx
               pop ax
               ret
+; drawlanepanel - orange panel, one arrow per lane, current lane bright
+drawlanepanel: push ax
+              push bx
+              mov ax, 68
+              push ax
+              mov ax, 0
+              push ax
+              mov ax, 11
+              push ax
+              mov ax, 3
+              push ax
+              mov ax, ORANGE
+              push ax
+              call fillrect
+              xor bx, bx
+lane_panel_loop:          mov ax, bx
+              mov cx, ax
+              shl ax, 1
+              add ax, cx
+              add ax, 70                ; x = 70 + 3*lane
+              push ax
+              mov ax, 1
+              push ax
+              mov ax, 0x6818            ; dark arrow
+              cmp bl, [player_lane]
+              jne lane_arrow_colour_chosen
+              mov ax, 0x6F18            ; bright arrow = our lane
+lane_arrow_colour_chosen:          push ax
+              call putcell
+              inc bx
+              cmp bx, 3
+              jne lane_panel_loop
+              pop bx
+              pop ax
+              ret
