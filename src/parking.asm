@@ -15,6 +15,7 @@ parking_loop:
     call moveparking
     call updatescroll
     call updateresources
+    call getsensor
     call drawparkframe
     call present
     cmp byte [key_was_pressed+K_ESC], 1
