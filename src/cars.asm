@@ -14,6 +14,9 @@
  car_colour:       db 0x10, 0xF0, 0xB0, 0x40            ; blue, white, teal, red
  car_width_table:         db 1, 3, 5, 5, 7, 9, 9, 11, 13           ; car width at row t
  car_height_table:         db 1, 1, 1, 2, 2, 2, 3,  3,  3           ; car height at row t
+ cone_width_table:        db 1, 1, 1, 1, 3, 3, 3,  5,  5           ; cone width at row t
+cone_height_table:        db 1, 1, 1, 1, 2, 2, 2,  3,  3           ; cone height at row t
+
 
  ; metres ahead (0..63)  ->  picture row t.  t = 8 means "right at the bonnet".
  distance_to_row:  db 8,8,7,6,5,4,4,4,3,3,3,3,3,2,2,2
@@ -110,6 +113,74 @@ car_done:
     pop ax
     pop bp
     ret 6
+
+; drawcone - a traffic cone: an orange triangle that gets wider
+; towards the bottom, with a white stripe.
+; parameters: [bp+6] = lane  [bp+4] = row t
+; Row i of the cone (counted from the top) is (i+1)*width/height wide.
+; ------------------------------------------------------------
+drawcone:     push bp
+              mov bp, sp
+              push ax
+              push bx
+              push cx
+              push dx
+              push si
+              mov al, [bp+4]
+              mov bl, [bp+6]
+              call get_lane_column
+              mov [scratch_x], ax            ; centre column
+              mov bx, [bp+4]
+              xor ah, ah
+              mov al, [cone_width_table+bx]
+              mov [scratch_width], ax
+              mov al, [cone_height_table+bx]
+              mov [scratch_height], ax
+              xor si, si                ; si = row of the cone, from the top
+cone_row_loop:       mov ax, si
+              inc ax
+              mul word [scratch_width]           ; (i+1) * width
+              div word [scratch_height]           ; / height  -> width of this row
+              mov cx, ax
+              or cx, 1                  ; keep it odd so it stays centred
+              mov ax, cx
+              shr ax, 1
+              mov dx, [scratch_x]
+              sub dx, ax                ; left column of this row
+              push dx
+              mov ax, [bp+4]
+              add ax, HORIZON
+              sub ax, [scratch_height]
+              inc ax
+              add ax, si                ; screen row
+              push ax
+              push cx
+              mov ax, 1
+              push ax
+              mov ax, ORANGE
+              push ax
+              call fillrect
+              inc si
+              cmp si, [scratch_height]
+              jne cone_row_loop
+              cmp word [scratch_height], 2        ; white stripe on the larger cones
+              jb cone_no_stripe
+              mov ax, [scratch_x]
+              push ax
+              mov ax, [bp+4]
+              add ax, HORIZON
+              dec ax
+              push ax
+              mov ax, 0xF020
+              push ax
+              call putcell
+cone_no_stripe:   pop si
+              pop dx
+              pop cx
+              pop bx
+              pop ax
+              pop bp
+              ret 4
 
 ; ------------------------------------------------------------
 ; drawtraffic - Phase 2: the moving cars.
