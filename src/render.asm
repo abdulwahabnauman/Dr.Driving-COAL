@@ -16,20 +16,24 @@ drawframe:
 	call drawbonnet           ; orange bonnet
     call drawdash             ; black dashboard
 	call drawhud              ; distance, score, time bar
+    call drawbanner           ; level name at the top
 	call drawwheel            ; steering wheel
     ret
-	; drawparkframe - the parking view
+; ---------------------------------
+; drawparkframe - the parking view
+; ---------------------------------
 drawparkframe:
-              mov ax, 0x0020
-              push ax
-              call clrbuf
-              call drawparkbg           ; sky, hedge and asphalt
-              call drawroad             ; lane lines of the lot
-              call drawbay              ; the green bay with the letter P
-              call drawparkobjs         ; parked cars and cones
-			  call drawsensor           ; parking sensor bar
-              call drawbonnet
-              call drawdash
-              call drawhud
-              call drawwheel
-              ret
+    mov ax, 0x0020
+    push ax
+    call clrbuf
+    call drawparkbg           ; sky, hedge and asphalt
+    call drawroad             ; lane lines of the lot
+    call drawbay              ; the green bay with the letter P
+    call drawparkobjs         ; parked cars and cones
+	call drawsensor           ; parking sensor bar
+    call drawbonnet
+    call drawdash
+    call drawhud
+    call drawbanner           ; "PARKING - LEVEL 2"              
+    call drawwheel
+    ret
