@@ -1,6 +1,11 @@
 ; ==============================================================
 ;  dash2.asm - the original dashboard: speedometer, lane panel, gear box (Bonus 1)
 ; ==============================================================
+gearbox_top:      db 0xDA, 0xC4, 0xBF, 0
+gearbox_middle:      db 0xB3, ' ', 0xB3, 0
+gearbox_bottom:      db 0xC0, 0xC4, 0xD9, 0
+dots_row:      db 0xF9, ' ', 0xF9, ' ', 0xF9, 0
+
 
 ; ---- data of this module ----
 msg_zero:        db '0', 0
@@ -88,6 +93,77 @@ lane_arrow_colour_chosen:          push ax
               inc bx
               cmp bx, 3
               jne lane_panel_loop
+              pop bx
+              pop ax
+              ret
+; drawgearbox - box with D (driving) or R (reversing) and a dot panel
+drawgearbox:  push ax
+              push bx
+              mov ax, 1
+              push ax
+              mov ax, 21
+              push ax
+              mov ax, 0x07
+              push ax
+              mov ax, gearbox_top
+              push ax
+              call printstr
+              mov ax, 1
+              push ax
+              mov ax, 22
+              push ax
+              mov ax, 0x07
+              push ax
+              mov ax, gearbox_middle
+              push ax
+              call printstr
+              mov ax, 1
+              push ax
+              mov ax, 23
+              push ax
+              mov ax, 0x07
+              push ax
+              mov ax, gearbox_bottom
+              push ax
+              call printstr
+              mov bx, 0x0A44            ; green D
+              cmp byte [reverse], 0
+              je gear_letter_chosen
+              mov bx, 0x0C52            ; red R
+gear_letter_chosen:
+              mov ax, 2
+              push ax
+              mov ax, 22
+              push ax
+              push bx
+              call putcell
+              mov ax, 5
+              push ax
+              mov ax, 21
+              push ax
+              mov ax, 0x0A
+              push ax
+              mov ax, dots_row
+              push ax
+              call printstr
+              mov ax, 5
+              push ax
+              mov ax, 22
+              push ax
+              mov ax, 0x0E
+              push ax
+              mov ax, dots_row
+              push ax
+              call printstr
+              mov ax, 5
+              push ax
+              mov ax, 23
+              push ax
+              mov ax, 0x0C
+              push ax
+              mov ax, dots_row
+              push ax
+              call printstr
               pop bx
               pop ax
               ret

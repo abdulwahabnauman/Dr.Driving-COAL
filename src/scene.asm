@@ -12,6 +12,7 @@
 HORIZON            equ 9                     ; first screen row of the ground
 player_lane:       db 1                      ; lane of the player: 0 left, 1 middle, 2 right
 scroll:            db 0                      ; moves the dashed lane lines
+layout:       db 0                      ; 1 = original Dr. Driving look, 0 = simple
 
 road_left_edge:    db 38, 34, 30, 26, 22, 18, 14, 10, 6     ; left edge of the road
 road_right_edge:   db 42, 46, 50, 54, 58, 62, 66, 70, 74    ; right edge of the road
@@ -21,6 +22,7 @@ lane_centre_column:       db 39,40,41,  36,40,44,  33,40,47 ; centre column of l
                           db 31,40,49,  28,40,52,  25,40,55
                           db 23,40,57,  20,40,60,  17,40,63
 bonnet_rows:    db 24, 32,  12, 56,  4, 72,  0, 80          ; x and width of the 4 bonnet rows
+bonnet_rows_original:   db 20, 40,  6, 68,  0, 80       ; bonnet of the original layout (3 rows)
 
 ; ------------------------------------------------------------
 ; get_camera_shift - sideways camera shift of picture row t
@@ -203,10 +205,11 @@ road_next_row:
     pop bx
     pop ax
     ret
-; -------------------------------------------------------------------
-; drawbonnet - the orange bonnet, four rows that get wider downwards
-; x and width of every row come from bonnet_rows
-; -------------------------------------------------------------------
+; ------------------------------------------------------------
+; drawbonnet - the orange bonnet.  Simple layout: rows 18-21 (table
+; bonnet_rows).  Original layout: a lower bonnet, rows 17-19, because the
+; dashboard with the two dials needs five rows (Bonus 1).
+; ------------------------------------------------------------
 drawbonnet:   
     push ax
     push cx
@@ -215,6 +218,12 @@ drawbonnet:
     mov si, bonnet_rows
     mov cx, 4                 ; four rows
     mov dx, 18                ; first screen row of the bonnet
+	cmp byte [layout], 0
+    je bonnet_row_loop
+    mov si, bonnet_rows_original        ; original layout: three rows
+    mov cx, 3
+    mov dx, 17
+
 bonnet_row_loop:        
     mov al, [si]
     xor ah, ah
