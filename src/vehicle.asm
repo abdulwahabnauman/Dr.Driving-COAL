@@ -152,8 +152,8 @@ resources_after_crash_timer:    mov ax, [speed]
               jne resources_use_fuel
               cmp byte [reverse], 0
               je resources_done                  ; standing still uses no fuel
-resources_use_fuel:        mov bl, 8
-              div bl                    ; al = speed / 8
+resources_use_fuel:        mov bl, 10
+              div bl                    ; al = speed / 10
               xor ah, ah
               inc ax                    ; fuel used this frame
               sub [fuel], ax
