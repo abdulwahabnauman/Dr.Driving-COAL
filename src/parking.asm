@@ -99,6 +99,25 @@ touch_next_object:
     inc bx
     cmp bx, PARKING_OBJECT_COUNT
     jne touch_object_loop
+    cmp byte [player_lane], BAY_LANE ; success right lane, stopped, inside bay
+    jne parking_not_successful
+    cmp word [speed], 0
+    jne parking_not_successful
+    cmp byte [reverse], 0
+    jne parking_not_successful
+    cmp word [parking_position], 34*256     ; whole 4 m long  car behind the front line
+    jb parking_not_successful
+    cmp word [parking_position], BAY_END+128
+    ja parking_not_successful
+    mov ax, [time_left]
+    xor dx, dx
+    mov bx, 10
+    div bx
+    add ax, 500                      ; 500 points + time bonus
+    add [score], ax
+    mov ax, 1
+    jmp check_parking_done
+parking_not_successful:
     mov ax, 3
     cmp word [time_left], 0
     je check_parking_done
