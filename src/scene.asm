@@ -236,3 +236,101 @@ bonnet_row_loop:
     pop cx
     pop ax
     ret
+; ------------------------------------------------------------
+; drawcity - the street of the original Dr. Driving look (Bonus 1).
+; Two walls of buildings run towards the vanishing point.  Column x of
+; the left wall starts x/5 rows from the top (the roof line slopes down
+; towards the middle); the right wall is its mirror image.  Every even
+; column gets a blue window on every even row.
+; ------------------------------------------------------------
+drawcity:     push ax
+              push bx
+              push cx
+              push dx
+              push si
+              mov ax, 0               ; sky
+              push ax
+              mov ax, 0
+              push ax
+              mov ax, 80
+              push ax
+              mov ax, 9
+              push ax
+              mov ax, SKY
+              push ax
+              call fillrect
+              mov ax, 0               ; ground below the walls
+              push ax
+              mov ax, 9
+              push ax
+              mov ax, 80
+              push ax
+              mov ax, 13
+              push ax
+              mov ax, 0x70
+              push ax
+              call fillrect
+              xor si, si                ; si = x of the left wall column
+city_column_loop:         mov ax, si
+              mov bl, 5
+              div bl                    ; al = x / 5 = first row of the wall
+              xor ah, ah
+              mov bx, ax                ; bx = top row
+              mov cx, 18
+              sub cx, bx                ; cx = height of the wall
+              mov dx, si
+              shr dx, 1
+              shr dx, 1
+              and dx, 1                 ; alternate every 4 columns:
+              mov ax, 0x70              ;   light facade
+              cmp dx, 0
+              je city_column_attribute_ready
+              mov ax, 0x80              ;   dark facade
+city_column_attribute_ready:        mov [scratch_width], ax            ; attribute of this column
+              push si                   ; left wall column
+              push bx
+              mov ax, 1
+              push ax
+              push cx
+              push word [scratch_width]
+              call fillrect
+              mov ax, 79
+              sub ax, si                ; right wall = mirror image
+              push ax
+              push bx
+              mov ax, 1
+              push ax
+              push cx
+              push word [scratch_width]
+              call fillrect
+              ; windows
+              test si, 1
+              jnz city_next_column
+              mov dx, bx                ; dx = row
+city_window_loop:         cmp dx, 17
+              jge city_next_column
+              test dx, 1
+              jnz city_window_next_row
+              push si
+              push dx
+              mov ax, 0x1020          ; blue window
+              push ax
+              call putcell
+              mov ax, 79
+              sub ax, si
+              push ax
+              push dx
+              mov ax, 0x1020
+              push ax
+              call putcell
+city_window_next_row:       inc dx
+              jmp city_window_loop
+city_next_column:       inc si
+              cmp si, 38
+              jne city_column_loop
+              pop si
+              pop dx
+              pop cx
+              pop bx
+              pop ax
+              ret
