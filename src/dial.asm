@@ -1,0 +1,71 @@
+; ==============================================================
+;  dial.asm - dial sprite with needle, fuel gauge and turn indicators (Bonus 1)
+; ==============================================================
+
+; ---- data of this module ----
+needle:
+        db -2, 0, -4, 0, -6, 0
+        db -2, 0, -4, -1, -6, -1
+        db -1, -1, -3, -1, -4, -2
+        db -1, -1, -2, -2, -2, -3
+        db 0, -1, 0, -2, 0, -3
+        db 1, -1, 2, -2, 2, -3
+        db 1, -1, 3, -1, 4, -2
+        db 2, 0, 4, -1, 6, -1
+        db 2, 0, 4, 0, 6, 0
+dial:   db 17, 5
+        db '....GGGGGGGGG....'
+        db '..GG#########GG..'
+        db '.G#############G.'
+        db 'G###############G'
+        db 'GGG###########GGG'
+
+; drawdial(x, y, needle position 0..8): dial sprite + 3 red needle cells
+drawdial:     push bp
+              mov bp, sp
+              push ax
+              push bx
+              push cx
+              push si
+              push word [bp+8]
+              push word [bp+6]
+              mov ax, dial
+              push ax
+              call drawsprite
+              mov ax, [bp+4]
+              mov bl, 6
+              mul bl
+              add ax, needle
+              mov si, ax                ; si -> 3 (dx,dy) pairs
+              mov cx, 3
+              cld
+needle_cell_loop:          lodsb
+              cbw
+              add ax, [bp+8]
+              add ax, 8                 ; pivot column
+              mov bx, ax
+              lodsb
+              cbw
+              add ax, [bp+6]
+              add ax, 3                 ; pivot row
+              push bx
+              push ax
+              mov ax, 0xC020          ; red needle cell
+              push ax
+              call putcell
+              loop needle_cell_loop
+              mov ax, [bp+8]
+              add ax, 8
+              push ax
+              mov ax, [bp+6]
+              add ax, 3
+              push ax
+              mov ax, 0xF020          ; white pivot
+              push ax
+              call putcell
+              pop si
+              pop cx
+              pop bx
+              pop ax
+              pop bp
+              ret 6

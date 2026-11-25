@@ -14,6 +14,7 @@ jmp start
 %include "src/scene.asm"
 %include "src/cars.asm"
 %include "src/dash.asm"
+%include "src/dial.asm"
 %include "src/render.asm"
 %include "src/input.asm"
 %include "src/hooks.asm"
