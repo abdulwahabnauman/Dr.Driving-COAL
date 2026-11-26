@@ -16,6 +16,8 @@ player_step:   dw 0             ; signed movement per frame (1/256 m)
 crash_timer:   dw 0             ; frames the CRASH message stays visible
 odometer:      dw 0, 0          ; odometer, 32 bit, in 1/256 m
 last_meters:   dw 0
+indicator_timer:      db 0      ; frames the turn indicator stays lit
+indicator_direction:  db 0      ; 1 = left, 2 = right
 msg_level_complete:   db 'LEVEL COMPLETE!', 0
 msg_time_up:          db 'TIME IS UP!', 0
 msg_out_of_fuel:      db 'OUT OF FUEL!', 0
@@ -113,18 +115,25 @@ highway_show_message:
 highway_exit:       
     ret                   
 
-; -----------------------------------------------------
+; ------------------------------------------------------------
 ; updatelane - Left / Right arrow one lane to the side
 ; Already at the edge lane nothing happens 
 ; key_was_pressed is set once per key press by the ISR
-; -----------------------------------------------------
+; The turn indicator of the dashboard lights up for 20 frames 
+; ------------------------------------------------------------
 updatelane:   
+    cmp byte [indicator_timer], 0
+    je lane_check_left
+    dec byte [indicator_timer]    ; the indicator burns down
+lane_check_left:       
     cmp byte [key_was_pressed+K_LEFT], 0
     je lane_check_right
     mov byte [key_was_pressed+K_LEFT], 0
     cmp byte [player_lane], 0
-    je lane_check_right                ; already in the left lane
+    je lane_check_right           ; already in the left lane
     dec byte [player_lane]
+    mov byte [indicator_timer], 20
+    mov byte [indicator_direction], 1
 lane_check_right:      
     cmp byte [key_was_pressed+K_RIGHT], 0
     je lane_done
@@ -132,6 +141,8 @@ lane_check_right:
     cmp byte [player_lane], 2
     je lane_done                  ; already in the right lane
     inc byte [player_lane]
+    mov byte [indicator_timer], 20
+    mov byte [indicator_direction], 2
 lane_done:        
     ret
 
