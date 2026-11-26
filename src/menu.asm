@@ -8,6 +8,7 @@
 ; ---- data ----
 K_1                  equ 6
 K_2                  equ 7
+K_L                  equ 9
 msg_title:           db 'DR. DRIVING LITE', 0
 msg_option_highway:  db '1  -  Highway   (drive 1000 m)', 0
 msg_option_parking:  db '2  -  Parking   (Level 2)', 0
@@ -15,6 +16,9 @@ msg_option_exit:     db 'Esc  -  Exit', 0
 msg_help_controls:   db 'UP accelerate   SPACE brake   LEFT / RIGHT change lane', 0
 msg_help_reverse:    db 'DOWN reverse (only at 0 km/h)   ESC back to the menu', 0
 msg_team:            db 'Abdul Wahab Nauman 25L-0616  &  Muhammad Huzaifa 25L-0700', 0
+msg_option_layout:   db 'L  -  Layout: ', 0
+msg_layout_original: db 'ORIGINAL', 0
+msg_layout_simple:   db 'SIMPLE  ', 0
 
 ; -----------------------------------------------------
 ; drawmenu - build the menu picture in the back buffer
@@ -76,6 +80,29 @@ drawmenu:
 
     mov ax, 25
     push ax
+    mov ax, 13
+    push ax
+    mov ax, 0x0F
+    push ax
+    mov ax, msg_option_layout
+    push ax
+    call printstr
+    mov ax, msg_layout_original
+    cmp byte [layout], 0
+    jne menu_layout_text_chosen
+    mov ax, msg_layout_simple
+menu_layout_text_chosen:       
+    mov bx, ax
+    mov ax, 39
+    push ax
+    mov ax, 13
+    push ax
+    mov ax, 0x0E
+    push ax
+    push bx
+    call printstr
+    mov ax, 25
+    push ax
     mov ax, 15
     push ax
     mov ax, 0x0F
@@ -134,7 +161,12 @@ menu_wait:
     jne menu_choose_parking
     cmp byte [key_was_pressed+K_ESC], 0
     jne menu_choose_exit
-
+    cmp byte [key_was_pressed+K_L], 0
+    je menu_no_layout_key
+    mov byte [key_was_pressed+K_L], 0
+    xor byte [layout], 1      ; toggle simple <-> original
+    jmp menu_redraw
+menu_no_layout_key:
     jmp menu_wait
 menu_choose_highway:       
     mov ax, 1
