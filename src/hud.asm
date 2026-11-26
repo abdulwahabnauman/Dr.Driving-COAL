@@ -174,18 +174,30 @@ hud_no_crash:
     pop ax
     ret
 
-; ----------------------------------------
-; drawwheel - the straight steering wheel  
-; ----------------------------------------
+; ---------------------------------------------------
+; drawwheel - the wheel turns about 20 degrees while
+; Left or Right is held then goes straight again 
+; ---------------------------------------------------
 drawwheel:    
     push ax
+    push bx
+    mov bx, wheel_straight
+    cmp byte [key_is_down+K_LEFT], 0
+    je wheel_check_right
+    mov bx, wheel_left
+    jmp wheel_draw
+wheel_check_right:          
+    cmp byte [key_is_down+K_RIGHT], 0
+    je wheel_draw
+    mov bx, wheel_right
+wheel_draw:
     mov ax, 60
     push ax
     mov ax, 15
     push ax
-    mov ax, wheel_straight
-    push ax
+    push bx
     call drawsprite
+    pop bx
     pop ax
     ret
 
