@@ -26,6 +26,30 @@ wheel_straight:    db 20, 10
         db '...ggggg.GG.ggggg...'
         db '......gggggggg......'
 
+; the wheel turn 20 degrees to the left and right 
+wheel_left:  db 20, 10
+        db '......gyyggggg......'
+        db '...ggggg....ggggg...'
+        db '.gggg..........gggg.'
+        db 'ggg...........GGGggg'
+        db 'ggg.....wwwwGGGGGggg'
+        db 'gggGGGGGwwww.....ggg'
+        db 'gggGGG....GG.....ggg'
+        db '.gggg.....GGG..gggg.'
+        db '...ggggg...Gggggg...'
+        db '......gggggggg......'
+wheel_right:  db 20, 10
+        db '......ggggggyy......'
+        db '...ggggg....ggggg...'
+        db '.gggg..........gggg.'
+        db 'gggGGG...........ggg'
+        db 'gggGGGGGwwww.....ggg'
+        db 'ggg.....wwwwGGGGGggg'
+        db 'ggg.....GG....GGGggg'
+        db '.gggg..GGG.....gggg.'
+        db '...gggggG...ggggg...'
+        db '......gggggggg......'
+
 msg_banner_highway:     db ' HIGHWAY ', 0x07, ' LEVEL 1 ', 0
 msg_banner_parking:     db ' PARKING ', 0x07, ' LEVEL 2 ', 0
 ; ------------------------------------------------------------------------------------------------
