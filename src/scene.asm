@@ -11,11 +11,11 @@
 ; ---- data ----
 HORIZON            equ 9                     ; first screen row of the ground
 player_lane:       db 1                      ; lane of the player: 0 left, 1 middle, 2 right
-scroll:            db 0                      ; moves the dashed lane lines
-layout:       db 0                      ; 1 = original Dr. Driving look, 0 = simple
+scroll:       db 0                      ; moves the dashed lane lines
 
-road_left_edge:    db 38, 34, 30, 26, 22, 18, 14, 10, 6     ; left edge of the road
-road_right_edge:   db 42, 46, 50, 54, 58, 62, 66, 70, 74    ; right edge of the road
+layout:       db 1                      ; 1 = original Dr. Driving look, 0 = simple
+road_left_edge:        db 38, 34, 30, 26, 22, 18, 14, 10, 6     ; left edge of the road
+road_right_edge:        db 42, 46, 50, 54, 58, 62, 66, 70, 74    ; right edge of the road
 lane_spacing:      db  1,  4,  7,  9, 12, 15, 17, 20, 23    ; distance between lane centres
 
 lane_centre_column:       db 39,40,41,  36,40,44,  33,40,47 ; centre column of lane 0,1,2

@@ -167,3 +167,22 @@ gear_letter_chosen:
               pop bx
               pop ax
               ret
+			  ; drawdash2 - the five row dashboard of the original layout
+drawdash2:
+              mov ax, 0
+              push ax
+              mov ax, 20
+              push ax
+              mov ax, 80
+              push ax
+              mov ax, 5
+              push ax
+              mov ax, BLACK
+              push ax
+              call fillrect
+              call drawspeedo
+              call drawfuelgauge
+              call drawindicators
+              call drawgearbox
+              ret
+
