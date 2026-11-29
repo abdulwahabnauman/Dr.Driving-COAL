@@ -122,3 +122,42 @@ fuel_icon_colour_chosen:
               pop bx
               pop ax
               ret
+; drawindicators - green turn arrows (lit after a lane change), red hazard
+drawindicators: push ax
+              push bx
+              mov bx, 0x021B
+              cmp byte [indicator_timer], 0
+              je left_indicator_chosen
+              cmp byte [indicator_direction], 1
+              jne left_indicator_chosen
+              mov bx, 0x0A1B            ; left arrow lit
+left_indicator_chosen:
+              mov ax, 33
+              push ax
+              mov ax, 21
+              push ax
+              push bx
+              call putcell
+              mov bx, 0x021A
+              cmp byte [indicator_timer], 0
+              je right_indicator_chosen
+              cmp byte [indicator_direction], 2
+              jne right_indicator_chosen
+              mov bx, 0x0A1A            ; right arrow lit
+right_indicator_chosen:
+              mov ax, 43
+              push ax
+              mov ax, 21
+              push ax
+              push bx
+              call putcell
+              mov ax, 38
+              push ax
+              mov ax, 21
+              push ax
+              mov ax, 0x041E          ; hazard triangle, switched off
+              push ax
+              call putcell
+              pop bx
+              pop ax
+              ret
