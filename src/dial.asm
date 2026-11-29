@@ -143,7 +143,7 @@ left_indicator_chosen:
               je right_indicator_chosen
               cmp byte [indicator_direction], 2
               jne right_indicator_chosen
-              mov bx, 0x0A1A            ; right arrow lit
+              mov bx, 0x0A1A            ;   right arrow lit
 right_indicator_chosen:
               mov ax, 43
               push ax
