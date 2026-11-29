@@ -14,15 +14,17 @@ speedbox_bottom:     db 0xC0, 0xC4, 0xC4, 0xC4, 0xC4, 0xC4, 0xC4, 0xC4, 0xC4, 0x
 msg_E:           db 'E', 0
 msg_F:           db 'F', 0
 
-; --------------------------------------------------------------------------
-; drawdash - black dashboard strip, rows 22-24  with speed box and fuel bar
-; --------------------------------------------------------------------------
+; ------------------------------------------------------------
+; drawdash - simple layout: speed box + fuel bar on a 3 row strip,
+;            original layout: dials, indicators and gear box on 5 rows
+; ------------------------------------------------------------
+drawdash:     cmp byte [layout], 0
+              jne draw_original_dash
+              mov ax, 0
+              push ax
+              mov ax, 22
+              push ax
 
-drawdash:
-    mov ax, 0
-    push ax
-    mov ax, 22
-    push ax
     mov ax, 80
     push ax
     mov ax, 3
@@ -32,6 +34,9 @@ drawdash:
     call fillrect
     call drawspeedbox
     call drawfuelbar
+	draw_original_dash:          
+	                call drawdash2            ; see dash2.asm
+
     ret
 
 ; ------------------------------------------------------------
