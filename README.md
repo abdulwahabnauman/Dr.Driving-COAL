@@ -5,29 +5,48 @@
 | Abdul Wahab Nauman | 25L-0616 |
 | Muhammad Huzaifa | 25L-0700 |
 
-Status: Phase 1 complete (Tag: phase1)  
-Build: `nasm drdriving.asm -o drdriving.com`   
-Run: `drdriving.com`
+Status: Phase 2 complete (Tag: phase2)  
+Build: `nasm drdriving.asm -o drdriving.com`  
+Run: `drdriving.com` 
 
 ## Overview
-Phase 1 implements the core display subsystem and static scene renderer for Dr. Driving Lite in x86 16-bit real mode. The program initializes the screen, constructs the entire driving cockpit and roadway in an off-screen buffer, transfers the completed frame to video memory, and waits for a keystroke before safely exiting to DOS.
+Phase 2 transforms the static graphics engine into an interactive real-time highway driving game. It introduces custom low-level interrupt handlers for frame timing and non-blocking multi-key input, vehicle physics, animated road scrolling, dynamic traffic AI, collision detection, and resource management.
+
+## Controls
+- Up Arrow: Accelerate (up to 120 km/h)
+- Spacebar: Brake / Stop
+- Down Arrow: Reverse (operable at 0 km/h)
+- Left / Right Arrow: Change lane (3-lane road)
+- Esc: Exit game and return to DOS
+
+## Level Rules & Matrix
+| Level | Objective | Speed Cap | Time Limit | Win Condition | Fail / Penalties |
+|---|---|---|---|---|---|
+| Level 1: Highway | Distance sprint | 120 km/h | 60 sec (1,800 frames) | Reach 1,000 m | Crash (-50 score), Out of fuel, Timeout |
 
 ## Features Implemented
-- Video Subsystem: 80x25 text mode (0x03) with blinking disabled (0x1003) to enable all 16 solid background colors.
-- Custom VGA Palette: Direct DAC programming through I/O ports 0x3C8 and 0x3C9 for Dr. Driving colors (sky blue, asphalt grey, grass green, bonnet orange, car blue).
-- Double Buffering: 4,000-byte off-screen back buffer blitted directly to video memory at segment 0xB800 via fast `rep movsw`.
-- Road & Scene Geometry: 3-lane perspective roadway with outer edge lines, dashed lane dividers, roadside grass, and horizon.
-- Vehicle Cockpit: First-person perspective showing the orange bonnet, black dashboard, speed display container, and fuel bar.
-- Sprite System: ASCII character-cell sprite engine with color mapping table and classic steering wheel sprite.
-- Static HUD: Top status bar displaying distance, score, and vertical time bar.
-- Drawing Primitives: Subroutines for cell placement, rectangle fills, string printing, and decimal number rendering.
+- Hardware Interrupt Service Routines (ISRs):
+  - INT 8 (PIT 8254 Timer): Reprogrammed Channel 0 divisor for a stable ~30 Hz tick rate, providing frame synchronization via `waitframe`.
+  - INT 9 (Keyboard Controller): Intercepts port 0x60 make/break scan codes, maintaining held (`key_is_down`) and pressed (`key_was_pressed`) state arrays for simultaneous multi-key input.
+  - Safe Hook Management: Intercepts and cleanly restores original IVT vectors on program exit.
+- Vehicle Physics:
+  - Responsive throttle acceleration, strong braking, natural road friction coasting, and reverse gear.
+  - Fixed-point 1/256-meter step calculation for velocity accumulation.
+- Road Animation & Traffic AI:
+  - Downward road dash animation synchronized with vehicle speed (`updatescroll`).
+  - Autonomous multi-car traffic advancing across lanes and cycling patterns.
+- Gameplay & Resource Management:
+  - Collision detection between player and traffic: -50 score penalty and visual CRASH message.
+  - 32-bit odometer tracking distance traveled in meters.
+  - Fuel consumption with dynamic warning color (bar turns red when fuel drops below 3,000 units).
+  - Countdown time limit.
+  - End-of-level evaluation (1,000 m target victory, fuel exhaustion, or timeout) with modal dialog boxes.
 
 ## Project Structure
-- `drdriving.asm`: Main program entry point and lifecycle control.
-- `src/common.asm`: Global constants and color definitions.
-- `src/video.asm`: Video initialization, palette programming, double buffer, and drawing primitives.
-- `src/scene.asm`: Road perspective calculations and background drawing.
-- `src/cars.asm`: Car sprite definitions and static traffic placement.
-- `src/dash.asm`: Bonnet and dashboard rendering routines.
-- `src/hud.asm`: Top HUD and steering wheel drawing.
-- `src/render.asm`: Painter's algorithm frame assembly pipeline.
+- `drdriving.asm`: Main program lifecycle with interrupt hook management.
+- `src/timer.asm`: INT 8 timer ISR and 30 Hz frame sync loop.
+- `src/input.asm`: INT 9 keyboard ISR and key status tables.
+- `src/hooks.asm`: IVT save and restore procedures.
+- `src/vehicle.asm`: Acceleration, braking, friction drag, and movement math.
+- `src/highway.asm`: Highway game loop, collision detection, and dialog boxes.
+- `src/video.asm`, `src/scene.asm`, `src/cars.asm`, `src/dash.asm`, `src/hud.asm`, `src/render.asm`: Core graphics, road scrolling, traffic, and HUD modules.
