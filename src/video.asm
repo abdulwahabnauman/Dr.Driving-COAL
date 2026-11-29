@@ -3,8 +3,8 @@
 ; =================================================================
 
 ; ---- data ----
-SPRITE_KEY_COUNT  equ 11
-sprite_keys:      db '#', 'G', 'g', 'w', 'r', 'R', 'o', 'y', 'N', 'n', 'b'
+SPRITE_KEY_COUNT  equ 12
+sprite_keys:      db '#', 'G', 'g', 'w', 'r', 'R', 'o', 'y', 'N', 'n', 'b', 'k'
 sprite_values:      
         dw 0x0020   ; # black
         dw 0x7020   ; G light grey
@@ -17,6 +17,7 @@ sprite_values:
         dw 0xA020   ; N bright green
         dw 0x2020   ; n green
         dw 0x1020   ; b blue
+        dw 0x9020   ; k wheel grey 
 
 ; palette - the game's colours for the VGA DAC
 ; In text mode, attributes 0-5 and 7 use DAC registers with the same number
@@ -30,7 +31,8 @@ palette:      db 0x14, 63, 31,  0       ; attribute 6  orange
               db 0x3B,  6, 42, 42       ; attribute 11 teal
               db 0x07, 46, 44, 38       ; attribute 7  light grey
               db 0x01, 14, 26, 56       ; attribute 1  car blue
-PALETTE_COUNT   equ 7
+              db 0x39, 12, 12, 12       ; attribute 9  wheel grey
+PALETTE_COUNT   equ 8
 
 ; ---------------------------------------------
 ; setupvideo - prepare the screen for the game
