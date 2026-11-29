@@ -18,13 +18,13 @@ msg_F:           db 'F', 0
 ; drawdash - simple layout: speed box + fuel bar on a 3 row strip,
 ;            original layout: dials, indicators and gear box on 5 rows
 ; ------------------------------------------------------------
-drawdash:     cmp byte [layout], 0
-              jne draw_original_dash
-              mov ax, 0
-              push ax
-              mov ax, 22
-              push ax
-
+drawdash:     
+    cmp byte [layout], 0
+    jne draw_original_dash
+    mov ax, 0
+    push ax
+    mov ax, 22
+    push ax
     mov ax, 80
     push ax
     mov ax, 3
@@ -34,9 +34,9 @@ drawdash:     cmp byte [layout], 0
     call fillrect
     call drawspeedbox
     call drawfuelbar
+    ret
 	draw_original_dash:          
-	                call drawdash2            ; see dash2.asm
-
+	call drawdash2            ; see dash2.asm
     ret
 
 ; ------------------------------------------------------------

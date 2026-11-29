@@ -315,7 +315,7 @@ drawbonnet:
 bonnet_no_roadfoot:
     mov si, bonnet_rows
     mov cx, 4                 ; four rows
-    mov dx, 17                ; first screen row of the bonnet 
+    mov dx, 18                ; first screen row of the bonnet 
 	cmp byte [layout], 0
     je bonnet_row_loop
     mov si, bonnet_rows_original        ; original layout: three rows
