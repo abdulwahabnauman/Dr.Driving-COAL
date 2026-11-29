@@ -21,7 +21,10 @@ lane_spacing:      db  1,  4,  7,  9, 12, 15, 17, 20, 23    ; distance between l
 lane_centre_column:       db 39,40,41,  36,40,44,  33,40,47 ; centre column of lane 0,1,2
                           db 31,40,49,  28,40,52,  25,40,55
                           db 23,40,57,  20,40,60,  17,40,63
-bonnet_rows:    db 24, 32,  12, 56,  4, 72,  0, 80          ; x and width of the 4 bonnet rows
+roadfoot_left:       dw   2,  -2          ; left road edge,  continuing the 4-column step
+roadfoot_right:      dw  78,  82          ; right road edge
+roadfoot_spacing:    dw  26,  29          ; camera shift (lane_spacing continued)
+bonnet_rows:    db 20, 40,  6, 68,  0, 80,  0, 80           ; x and width of the 4 bonnet rows (same shape as the original layout)
 bonnet_rows_original:   db 20, 40,  6, 68,  0, 80       ; bonnet of the original layout (3 rows)
 
 ; ------------------------------------------------------------
@@ -206,18 +209,113 @@ road_next_row:
     pop ax
     ret
 ; ------------------------------------------------------------
-; drawbonnet - the orange bonnet.  Simple layout: rows 18-21 (table
-; bonnet_rows).  Original layout: a lower bonnet, rows 17-19, because the
-; dashboard with the two dials needs five rows (Bonus 1).
+; drawroadfoot - road under the last picture row (screen rows 18, 19).
+; Same camera shift as drawroad; the strip is clipped to the screen.
+; Called by drawbonnet, so the bonnet is painted over it.
 ; ------------------------------------------------------------
+drawroadfoot:
+    push ax
+    push bx
+    push cx
+    push dx
+    push si
+    xor si, si
+foot_loop:
+    mov bx, si
+    shl bx, 1                 ; word index
+    mov ax, [roadfoot_spacing+bx]
+    mov cl, [player_lane]
+    cmp cl, 1
+    je foot_no_shift
+    jb foot_shift_ready       ; lane 0: +spacing
+    neg ax                    ; lane 2: -spacing
+    jmp foot_shift_ready
+foot_no_shift:
+    xor ax, ax
+foot_shift_ready:
+    mov cx, ax                ; cx = camera shift
+    mov ax, [roadfoot_left+bx]
+    add ax, cx
+    mov [scratch_x], ax       ; left edge (signed)
+    mov dx, [roadfoot_right+bx]
+    add dx, cx
+    mov [scratch_width], dx   ; right edge (signed)
+    mov ax, si
+    add ax, HORIZON + 9
+    mov [scratch_y], ax       ; screen row 18, 19
+    ; grey strip, clipped to columns 0..79
+    mov ax, [scratch_x]
+    cmp ax, 0
+    jge foot_left_ok
+    xor ax, ax
+foot_left_ok:
+    mov dx, [scratch_width]
+    cmp dx, 79
+    jle foot_right_ok
+    mov dx, 79
+foot_right_ok:
+    cmp ax, dx
+    jg foot_edges             ; nothing visible
+    push ax                   ; x
+    push word [scratch_y]     ; y
+    sub dx, ax
+    inc dx
+    push dx                   ; width
+    mov ax, 1
+    push ax                   ; height
+    mov ax, ROAD
+    push ax
+    call fillrect
+foot_edges:
+    mov ax, [scratch_x]       ; white left edge if on screen
+    cmp ax, 0
+    jl foot_right_edge
+    cmp ax, 79
+    jg foot_right_edge
+    push ax
+    push word [scratch_y]
+    mov ax, 0xF020
+    push ax
+    call putcell
+foot_right_edge:
+    mov ax, [scratch_width]   ; white right edge if on screen
+    cmp ax, 0
+    jl foot_next
+    cmp ax, 79
+    jg foot_next
+    push ax
+    push word [scratch_y]
+    mov ax, 0xF020
+    push ax
+    call putcell
+foot_next:
+    inc si
+    cmp si, 2
+    jne foot_loop
+    pop si
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+    ret
+; ---------------------------------------------------------
+; drawbonnet - the orange bonnet.  
+; Simple layout: rows 18-21.  
+; Original layout: a lower bonnet, rows 17-19
+; because the dashboard with the two dials needs five rows.
+; ---------------------------------------------------------
 drawbonnet:   
     push ax
     push cx
     push dx
     push si
+    cmp byte [layout], 0      ; only the simple layout has grass in the corners
+    jne bonnet_no_roadfoot
+    call drawroadfoot         ; road in the corners beside the bonnet
+bonnet_no_roadfoot:
     mov si, bonnet_rows
     mov cx, 4                 ; four rows
-    mov dx, 18                ; first screen row of the bonnet
+    mov dx, 17                ; first screen row of the bonnet 
 	cmp byte [layout], 0
     je bonnet_row_loop
     mov si, bonnet_rows_original        ; original layout: three rows
