@@ -3,6 +3,7 @@ jmp start
 
 ; ---- graphics engine ----
 %include "src/gfx.asm"
+%include "src/font.asm"
 
 ; ---- engine modules ----
 %include "src/common.asm"
