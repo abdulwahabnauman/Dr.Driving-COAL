@@ -10,6 +10,7 @@ jmp start
 %include "src/cars_g.asm"
 %include "src/dash_g.asm"
 %include "src/hud_g.asm"
+%include "src/gauges_g.asm"
 
 ; ---- engine modules ----
 %include "src/common.asm"
