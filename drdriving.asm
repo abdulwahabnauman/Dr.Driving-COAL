@@ -9,6 +9,7 @@ jmp start
 %include "src/scene_g.asm"
 %include "src/cars_g.asm"
 %include "src/dash_g.asm"
+%include "src/hud_g.asm"
 
 ; ---- engine modules ----
 %include "src/common.asm"
