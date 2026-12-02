@@ -174,3 +174,186 @@ palette_next_colour_g:
               pop cx
               pop ax
               ret
+
+; ------------------------------------------------------------
+; clear_screen - fill the whole back buffer with one colour
+; parameter: [bp+4] = colour number
+; ------------------------------------------------------------
+clear_screen:
+              push bp
+              mov bp, sp
+              push ax
+              push cx
+              push di
+              push es
+              mov ax, [screen_segment]
+              mov es, ax
+              xor di, di
+              mov al, [bp+4]
+              mov ah, al                ; two pixels per word
+              mov cx, 32000
+              cld
+              rep stosw
+              pop es
+              pop di
+              pop cx
+              pop ax
+              pop bp
+              ret 2
+
+; ------------------------------------------------------------
+; put_pixel - one pixel, clipped to the screen
+; parameters: [bp+8] = x   [bp+6] = y   [bp+4] = colour
+; ------------------------------------------------------------
+put_pixel:
+              push bp
+              mov bp, sp
+              push ax
+              push bx
+              push dx
+              push di
+              push es
+              mov ax, [bp+8]
+              cmp ax, 0
+              jl put_pixel_done
+              cmp ax, SCREEN_WIDTH
+              jge put_pixel_done
+              mov bx, [bp+6]
+              cmp bx, 0
+              jl put_pixel_done
+              cmp bx, SCREEN_HEIGHT
+              jge put_pixel_done
+              mov di, ax                ; di = x
+              mov ax, SCREEN_WIDTH
+              mul bx                    ; ax = y * 320  (dx:ax, dx = 0)
+              add di, ax                ; offset = y * 320 + x
+              mov ax, [screen_segment]
+              mov es, ax
+              mov al, [bp+4]
+              mov [es:di], al
+put_pixel_done:
+              pop es
+              pop di
+              pop dx
+              pop bx
+              pop ax
+              pop bp
+              ret 6
+
+; -------------------------------------------------------------------------
+; fill_rect - filled rectangle, clipped to the screen
+; parameters: [bp+12]=x [bp+10]=y [bp+8]=width [bp+6]=height [bp+4]=colour
+; -------------------------------------------------------------------------
+fill_rect:
+              push bp
+              mov bp, sp
+              push ax
+              push bx
+              push cx
+              push dx
+              push si
+              push di
+              push es
+              mov ax, [bp+12]           ; x0
+              mov bx, [bp+10]           ; y0
+              mov cx, ax
+              add cx, [bp+8]            ; x1 = x0 + width
+              mov dx, bx
+              add dx, [bp+6]            ; y1 = y0 + height
+              cmp ax, 0                 ; clip against the four screen edges
+              jge fill_left_ok_g
+              xor ax, ax
+fill_left_ok_g:
+              cmp cx, SCREEN_WIDTH
+              jle fill_right_ok_g
+              mov cx, SCREEN_WIDTH
+fill_right_ok_g:
+              cmp bx, 0
+              jge fill_top_ok_g
+              xor bx, bx
+fill_top_ok_g:
+              cmp dx, SCREEN_HEIGHT
+              jle fill_bottom_ok_g
+              mov dx, SCREEN_HEIGHT
+fill_bottom_ok_g:
+              cmp ax, cx                ; nothing left after clipping?
+              jge fill_done_g
+              cmp bx, dx
+              jge fill_done_g
+              sub cx, ax                ; cx = visible width
+              mov si, cx
+              sub dx, bx                ; dx = visible height
+              mov di, ax                ; di = x0
+              mov ax, SCREEN_WIDTH
+              push dx                   ; mul destroys dx: keep the height
+              mul bx                    ; ax = y0 * 320
+              pop dx
+              add di, ax                ; di = offset of the first pixel
+              mov ax, [screen_segment]
+              mov es, ax
+              mov al, [bp+4]            ; colour
+              cld
+fill_row_loop_g:
+              mov cx, si
+              push di
+              rep stosb                 ; one row of the rectangle
+              pop di
+              add di, SCREEN_WIDTH      ; next row
+              dec dx
+              jnz fill_row_loop_g
+fill_done_g:
+              pop es
+              pop di
+              pop si
+              pop dx
+              pop cx
+              pop bx
+              pop ax
+              pop bp
+              ret 10
+
+; --------------------------------------------------------------------
+; present_screen - copy the back buffer to the real screen (A000:0000)
+; --------------------------------------------------------------------
+present_screen:
+              push ax
+              push cx
+              push si
+              push di
+              push ds
+              push es
+              mov ax, [screen_segment]
+              mov ds, ax                ; ds:si = back buffer
+              xor si, si
+              mov ax, 0xA000
+              mov es, ax                ; es:di = video memory
+              xor di, di
+              mov cx, 32000             ; 64000 bytes = 32000 words
+              cld
+              rep movsw
+              pop es
+              pop ds
+              pop di
+              pop si
+              pop cx
+              pop ax
+              ret
+
+; ---------------------------------------------------------------------
+; fill_span - one horizontal line of pixels (rectangle one pixel high)
+; parameters: [bp+10]=x [bp+8]=y [bp+6]=width [bp+4]=colour
+; ---------------------------------------------------------------------
+fill_span:
+              push bp
+              mov bp, sp
+              push ax
+              push word [bp+10]
+              push word [bp+8]
+              push word [bp+6]
+              mov ax, 1
+              push ax
+              push word [bp+4]
+              call fill_rect
+              pop ax
+              pop bp
+              ret 8
