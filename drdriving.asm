@@ -5,17 +5,9 @@ jmp start
 %include "src/gfx.asm"
 %include "src/font.asm"
 %include "src/shapes.asm"
-%include "src/world.asm"
-%include "src/scene_g.asm"
-%include "src/cars_g.asm"
-%include "src/dash_g.asm"
-%include "src/hud_g.asm"
-%include "src/gauges_g.asm"
-%include "src/parkview_g.asm"
-%include "src/render_g.asm"
 
-; TO PLAY SAME GAME IN TEXT MODE REFER
-; https://github.com/abdulwahabnauman/Dr.Driving-COAL/releases/tag/bonus
+; ---- shared variables ----
+%include "src/state.asm"
 
 ; ---- engine modules ----
 %include "src/common.asm"
@@ -25,18 +17,22 @@ jmp start
 %include "src/highway.asm"
 %include "src/menu.asm"
 %include "src/parking.asm"
+%include "src/hud_g.asm"
+%include "src/parkview_g.asm"
 
 ; ---- graphics and vehicle modules ----
-%include "src/scene.asm"
-%include "src/cars.asm"
-%include "src/dash.asm"
-%include "src/dial.asm"
-%include "src/dash2.asm"
-%include "src/render.asm"
 %include "src/input.asm"
 %include "src/hooks.asm"
 %include "src/vehicle.asm"
-%include "src/parkview.asm"
+%include "src/world.asm"
+%include "src/scene_g.asm"
+%include "src/cars_g.asm"
+%include "src/dash_g.asm"
+%include "src/gauges_g.asm"
+%include "src/render_g.asm"
+
+; TO PLAY SAME GAME IN TEXT MODE REFER
+; https://github.com/abdulwahabnauman/Dr.Driving-COAL/releases/tag/bonus
 
 start:  
 call set_graphics_mode    ; prepare the screen
@@ -57,6 +53,6 @@ play_parking:
 
 quit_game: 
 call removehooks          ; give the interrupts back to DOS
-call restore_text_mode          ; back to normal text mode
+call restore_text_mode    ; back to normal text mode
 mov ax, 0x4c00           
 int 0x21
