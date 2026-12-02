@@ -190,3 +190,49 @@ hud_score_g:
 hud_no_crash_g:
               pop ax
               ret
+
+msg_banner_highway_g: db 'HIGHWAY - LEVEL 1', 0
+msg_banner_parking_g: db 'PARKING - LEVEL 2', 0
+
+; ------------------------------------------------------------
+; draw_banner_g - black pill with an orange frame and the level name
+; ------------------------------------------------------------
+draw_banner_g:
+              push ax
+              push bx
+              mov bx, msg_banner_parking_g
+              cmp byte [level], 2
+              je banner_text_chosen_g
+              mov bx, msg_banner_highway_g
+banner_text_chosen_g:
+              mov ax, 86
+              push ax
+              mov ax, 2
+              push ax
+              mov ax, 148
+              push ax
+              mov ax, 14
+              push ax
+              mov ax, COL_ORANGE
+              push ax
+              call fill_rect
+              mov ax, 87
+              push ax
+              mov ax, 3
+              push ax
+              mov ax, 146
+              push ax
+              mov ax, 12
+              push ax
+              mov ax, COL_BLACK
+              push ax
+              call fill_rect
+              mov ax, 5
+              push ax
+              mov ax, COL_WHITE
+              push ax
+              push bx
+              call print_text_centred
+              pop bx
+              pop ax
+              ret
