@@ -5,6 +5,7 @@ jmp start
 %include "src/gfx.asm"
 %include "src/font.asm"
 %include "src/shapes.asm"
+%include "src/world.asm"
 
 ; ---- engine modules ----
 %include "src/common.asm"
