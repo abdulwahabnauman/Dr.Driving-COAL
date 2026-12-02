@@ -1,6 +1,9 @@
 [org 0x0100]
 jmp start
 
+; ---- graphics engine ----
+%include "src/gfx.asm"
+
 ; ---- engine modules ----
 %include "src/common.asm"
 %include "src/video.asm"
