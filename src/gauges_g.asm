@@ -234,3 +234,244 @@ dial_geometry:
         db 18, 4, 21, 4, 25, 5
         db 16, 8, 19, 10, 22, 12
         db 13, 13, 15, 15, 18, 18
+
+; ------------------------------------------------------------
+; draw_arrow_left / draw_arrow_right - small triangles (turn indicators)
+; parameters: [bp+8] = x of the tip/base   [bp+6] = y of the middle   [bp+4] = colour
+; The triangle is 7 rows up and 7 rows down from y; row r is (7 - |r|) * 2 wide.
+; ------------------------------------------------------------
+arrow_row:    dw 0
+draw_arrow_left:
+              push bp
+              mov bp, sp
+              push ax
+              push bx
+              push cx
+              mov word [arrow_row], -7
+arrow_left_loop:
+              mov ax, [arrow_row]
+              cmp ax, 0
+              jge arrow_left_abs
+              neg ax
+arrow_left_abs:
+              mov bx, 7
+              sub bx, ax                ; 7 - |r|
+              mov cx, bx
+              shl cx, 1
+              inc cx                    ; width
+              mov ax, [bp+8]
+              add ax, 14
+              sub ax, cx                ; the tip is on the left
+              push ax
+              mov ax, [bp+6]
+              add ax, [arrow_row]
+              push ax
+              push cx
+              push word [bp+4]
+              call fill_span
+              inc word [arrow_row]
+              cmp word [arrow_row], 7
+              jle arrow_left_loop
+              pop cx
+              pop bx
+              pop ax
+              pop bp
+              ret 6
+
+draw_arrow_right:
+              push bp
+              mov bp, sp
+              push ax
+              push bx
+              push cx
+              mov word [arrow_row], -7
+arrow_right_loop:
+              mov ax, [arrow_row]
+              cmp ax, 0
+              jge arrow_right_abs
+              neg ax
+arrow_right_abs:
+              mov bx, 7
+              sub bx, ax
+              mov cx, bx
+              shl cx, 1
+              inc cx
+              push word [bp+8]          ; the base is on the left, the tip on the right
+              mov ax, [bp+6]
+              add ax, [arrow_row]
+              push ax
+              push cx
+              push word [bp+4]
+              call fill_span
+              inc word [arrow_row]
+              cmp word [arrow_row], 7
+              jle arrow_right_loop
+              pop cx
+              pop bx
+              pop ax
+              pop bp
+              ret 6
+
+; ------------------------------------------------------------
+; draw_indicators - green turn arrows (lit for 20 frames after a lane change)
+; and the red hazard triangle (switched off)
+; ------------------------------------------------------------
+draw_indicators:
+              push ax
+              push bx
+              mov bx, COL_DARK_GRASS    ; dark green = off
+              cmp byte [indicator_timer], 0
+              je left_indicator_chosen_g
+              cmp byte [indicator_direction], 1
+              jne left_indicator_chosen_g
+              mov bx, COL_GREEN         ; bright green = lit
+left_indicator_chosen_g:
+              mov ax, 132
+              push ax
+              mov ax, 178
+              push ax
+              push bx
+              call draw_arrow_left
+              mov bx, COL_DARK_GRASS
+              cmp byte [indicator_timer], 0
+              je right_indicator_chosen_g
+              cmp byte [indicator_direction], 2
+              jne right_indicator_chosen_g
+              mov bx, COL_GREEN
+right_indicator_chosen_g:
+              mov ax, 174
+              push ax
+              mov ax, 178
+              push ax
+              push bx
+              call draw_arrow_right
+              mov ax, 160               ; hazard triangle: pointing up, dark red
+              push ax
+              mov ax, 178
+              push ax
+              mov ax, COL_DARK_RED
+              push ax
+              call draw_hazard
+              pop bx
+              pop ax
+              ret
+
+; draw_hazard - a triangle pointing up.  parameters: [bp+8]=centre x [bp+6]=middle y [bp+4]=colour
+draw_hazard:
+              push bp
+              mov bp, sp
+              push ax
+              push bx
+              push cx
+              mov word [arrow_row], 0
+hazard_loop:
+              mov cx, [arrow_row]
+              shl cx, 1
+              inc cx                    ; width = 2 * row + 1
+              mov ax, [arrow_row]
+              mov bx, [bp+8]
+              sub bx, ax                ; x = centre - row
+              push bx
+              mov ax, [bp+6]
+              sub ax, 5
+              add ax, [arrow_row]
+              push ax
+              push cx
+              push word [bp+4]
+              call fill_span
+              inc word [arrow_row]
+              cmp word [arrow_row], 9
+              jbe hazard_loop
+              pop cx
+              pop bx
+              pop ax
+              pop bp
+              ret 6
+
+; ------------------------------------------------------------
+; draw_gearbox - box with D (driving) or R (reversing) and a panel of dots
+; ------------------------------------------------------------
+msg_d_g:        db 'D', 0
+msg_r_g:        db 'R', 0
+draw_gearbox:
+              push ax
+              push bx
+              push cx
+              mov ax, 10                ; frame
+              push ax
+              mov ax, 176
+              push ax
+              mov ax, 26
+              push ax
+              mov ax, 22
+              push ax
+              mov ax, COL_LIGHT_GREY
+              push ax
+              call fill_rect
+              mov ax, 11
+              push ax
+              mov ax, 177
+              push ax
+              mov ax, 24
+              push ax
+              mov ax, 20
+              push ax
+              mov ax, COL_BLACK
+              push ax
+              call fill_rect
+              mov bx, msg_d_g           ; green D, or a red R while reversing
+              mov cx, COL_GREEN
+              cmp byte [reverse], 0
+              je gear_letter_chosen_g
+              mov bx, msg_r_g
+              mov cx, COL_BRIGHT_RED
+gear_letter_chosen_g:
+              mov ax, 15
+              push ax
+              mov ax, 180
+              push ax
+              push cx
+              push bx
+              mov ax, 2
+              push ax
+              call print_text_big
+              mov cx, 0                 ; 3 x 3 dots next to the box
+dots_loop:
+              mov ax, cx
+              mov bl, 3
+              div bl                    ; al = row, ah = column
+              mov bl, ah
+              xor bh, bh
+              mov dl, al
+              shl bx, 1
+              shl bx, 1
+              add bx, 42                ; x = 42 + column * 4
+              push bx
+              xor dh, dh
+              xor ah, ah
+              mov al, dl
+              shl ax, 1
+              shl ax, 1
+              add ax, 180               ; y = 180 + row * 4
+              push ax
+              mov ax, 2
+              push ax
+              push ax
+              mov ax, COL_GREEN
+              cmp dl, 1
+              jne dots_colour_ready
+              mov ax, COL_YELLOW
+dots_colour_ready:
+              cmp dl, 2
+              jne dots_draw
+              mov ax, COL_BRIGHT_RED
+dots_draw:
+              push ax
+              call fill_rect
+              inc cx
+              cmp cx, 9
+              jne dots_loop
+              pop cx
+              pop bx
+              pop ax
+              ret
