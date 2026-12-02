@@ -249,3 +249,159 @@ car_no_window:
 tmp_cabin_w:  dw 0
 tmp_cabin_x:  dw 0
 tmp_cabin_y:  dw 0
+
+; ------------------------------------------------------------
+; draw_cone_g - a traffic cone made of horizontal spans (a triangle)
+; parameters: [bp+6] = lane   [bp+4] = dy
+; ------------------------------------------------------------
+cone_cx:      dw 0
+cone_base_y:  dw 0
+cone_height:  dw 0
+cone_width:   dw 0
+draw_cone_g:
+              push bp
+              mov bp, sp
+              push ax
+              push bx
+              push cx
+              push dx
+              push si
+              mov al, [bp+6]
+              mov bx, [bp+4]
+              call get_lane_x
+              mov [cone_cx], ax
+              mov ax, HORIZON_Y
+              add ax, [bp+4]
+              mov [cone_base_y], ax
+              mov ax, [bp+4]            ; height = dy * 3 / 8
+              mov bl, 3
+              mov cl, 3
+              call scale_dy
+              inc ax
+              mov [cone_height], ax
+              mov ax, [bp+4]            ; base width = dy * 5 / 16
+              mov bl, 5
+              mov cl, 4
+              call scale_dy
+              add ax, 2
+              mov [cone_width], ax
+              mov si, 0                 ; si = row from the top
+cone_row_loop_g:
+              mov ax, si
+              inc ax
+              mul word [cone_width]     ; (row + 1) * base width
+              div word [cone_height]    ; / height  = width of this row
+              mov cx, ax                ; cx = width of this row
+              shr ax, 1
+              mov bx, [cone_cx]
+              sub bx, ax
+              push bx                   ; x
+              mov ax, [cone_base_y]
+              sub ax, [cone_height]
+              add ax, si
+              push ax                   ; y
+              push cx
+              mov ax, COL_ORANGE
+              cmp si, 1
+              jne cone_colour_ready
+              mov ax, COL_WHITE         ; white stripe in the second row
+cone_colour_ready:
+              push ax
+              call fill_span
+              inc si
+              cmp si, [cone_height]
+              jne cone_row_loop_g
+              mov ax, [cone_width]      ; dark base plate
+              add ax, 2
+              mov bx, [cone_cx]
+              mov cx, ax
+              shr cx, 1
+              sub bx, cx
+              push bx
+              mov bx, [cone_base_y]
+              push bx
+              push ax
+              mov ax, COL_DARK_ORANGE
+              push ax
+              call fill_span
+              pop si
+              pop dx
+              pop cx
+              pop bx
+              pop ax
+              pop bp
+              ret 4
+
+; ------------------------------------------------------------
+; draw_traffic_g - the traffic cars, farthest first (painter's algorithm).
+; Each pass picks the not yet drawn car with the largest distance.
+; ------------------------------------------------------------
+traffic_done_mask:  db 0
+traffic_best:       dw 0
+traffic_best_index: dw 0
+draw_traffic_g:
+              push ax
+              push bx
+              push cx
+              push dx
+              push di
+              mov byte [traffic_done_mask], 0
+              mov cx, CAR_COUNT         ; one pass per car
+traffic_pass:
+              mov word [traffic_best], 0x8000      ; "none" = the smallest signed number
+              mov word [traffic_best_index], -1
+              xor bx, bx
+traffic_search:
+              mov al, 1
+              push cx
+              mov cl, bl
+              shl al, cl                ; al = bit of this car
+              pop cx
+              test al, [traffic_done_mask]
+              jnz traffic_search_next   ; already drawn
+              mov di, bx
+              shl di, 1
+              mov ax, [car_distance+di]
+              cmp ax, [traffic_best]
+              jle traffic_search_next
+              mov [traffic_best], ax
+              mov [traffic_best_index], bx
+traffic_search_next:
+              inc bx
+              cmp bx, CAR_COUNT
+              jne traffic_search
+              mov bx, [traffic_best_index]
+              cmp bx, -1
+              je traffic_finished
+              push cx
+              mov al, 1
+              mov cl, bl
+              shl al, cl
+              or [traffic_done_mask], al   ; mark it as drawn
+              pop cx
+              mov ax, [traffic_best]
+              cmp ax, 0
+              jl traffic_next_pass      ; behind us
+              call get_depth_dy         ; ax = dy
+              cmp ax, 0
+              je traffic_next_pass      ; too far away
+              mov dx, ax
+              xor ah, ah
+              mov al, [car_lane+bx]
+              push ax                   ; lane
+              push dx                   ; dy
+              mov al, [car_colour+bx]
+              xor ah, ah
+              push ax                   ; colour
+              call draw_car_g
+traffic_next_pass:
+              dec cx
+              jz traffic_finished
+              jmp traffic_pass
+traffic_finished:
+              pop di
+              pop dx
+              pop cx
+              pop bx
+              pop ax
+              ret
