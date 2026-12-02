@@ -12,6 +12,7 @@ jmp start
 %include "src/hud_g.asm"
 %include "src/gauges_g.asm"
 %include "src/parkview_g.asm"
+%include "src/render_g.asm"
 
 ; ---- engine modules ----
 %include "src/common.asm"
@@ -33,8 +34,6 @@ jmp start
 %include "src/hooks.asm"
 %include "src/vehicle.asm"
 %include "src/parkview.asm"
-
-
 
 start:  
 call setupvideo           ; prepare the screen
