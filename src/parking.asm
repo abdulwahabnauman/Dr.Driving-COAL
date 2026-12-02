@@ -18,9 +18,9 @@ parking_loop:
     call moveparking
     call updatescroll
     call updateresources
-    call getsensor
-    call drawparkframe
-    call present
+    call find_nearest_object
+    call draw_parking_frame
+    call present_screen
     call checkparking  ; 0 play,1 parked,2 touched,3 time,4 fuel,5 Esc
     cmp ax, 0
     je parking_loop
@@ -132,4 +132,35 @@ parking_not_successful:
 check_parking_done:        
     pop di
     pop bx
+    ret
+
+; ------------------------------------------------------------
+; find_nearest_object - distance to the nearest object ahead in OUR lane
+; (the result in sensor_distance is drawn by draw_sensor_g)
+; ------------------------------------------------------------
+find_nearest_object:
+    push ax
+    push bx
+    push di
+    mov word [sensor_distance], 0xFFFF
+    xor bx, bx
+nearest_loop:
+    mov al, [object_lane+bx]
+    cmp al, [player_lane]
+    jne nearest_next_object
+    mov di, bx
+    shl di, 1
+    mov ax, [object_position+di]
+    sub ax, [parking_position]
+    jle nearest_next_object    ; behind or touching
+    cmp ax, [sensor_distance]
+    jae nearest_next_object
+    mov [sensor_distance], ax ; a nearer object
+nearest_next_object:
+    inc bx
+    cmp bx, PARKING_OBJECT_COUNT
+    jne nearest_loop
+    pop di
+    pop bx
+    pop ax
     ret

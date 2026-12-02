@@ -14,6 +14,9 @@ jmp start
 %include "src/parkview_g.asm"
 %include "src/render_g.asm"
 
+; TO PLAY SAME GAME IN TEXT MODE REFER
+; https://github.com/abdulwahabnauman/Dr.Driving-COAL/releases/tag/bonus
+
 ; ---- engine modules ----
 %include "src/common.asm"
 %include "src/video.asm"
@@ -36,7 +39,7 @@ jmp start
 %include "src/parkview.asm"
 
 start:  
-call setupvideo           ; prepare the screen
+call set_graphics_mode    ; prepare the screen
 call installhooks         ; custom keyboard + timer interrupts
 menu_again:    
     call showmenu         ; returns ax = 1 highway, 2 parking, 0 exit
@@ -54,6 +57,6 @@ play_parking:
 
 quit_game: 
 call removehooks          ; give the interrupts back to DOS
-call restoretext          ; back to normal text mode
+call restore_text_mode          ; back to normal text mode
 mov ax, 0x4c00           
 int 0x21

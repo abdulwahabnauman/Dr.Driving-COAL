@@ -91,8 +91,8 @@ highway_loop:
     call updateresources      ; time and fuel
     call move_car             ; distance and score
     call updatescroll         ; lane line animation
-    call drawframe
-    call present
+    call draw_highway_frame
+    call present_screen
     call checkend             ; ax = 0 playing, 1 done, 2 time, 3 fuel, 4 Esc
     cmp ax, 0
     je highway_loop
@@ -249,69 +249,61 @@ showdialog:
     mov bp, sp
     push ax
     push bx
-    mov ax, 21
+    mov ax, 56                ; orange frame
     push ax
-    mov ax, 8
+    mov ax, 56
     push ax
-    mov ax, 38
+    mov ax, 208
     push ax
-    mov ax, 8
+    mov ax, 84
     push ax
-    mov ax, ORANGE
+    mov ax, COL_ORANGE
     push ax
-    call fillrect             ; orange frame
-    mov ax, 22
+    call fill_rect
+    mov ax, 60                ; black inside
     push ax
-    mov ax, 9
+    mov ax, 60
     push ax
-    mov ax, 36
+    mov ax, 200
     push ax
-    mov ax, 6
+    mov ax, 76
     push ax
-    mov ax, BLACK
+    mov ax, COL_PANEL
     push ax
-    call fillrect             ; black inside
-    push word [bp+4]
-    call string_length        ; ax = length of the message
-    shr ax, 1
-    mov bx, 40
-    sub bx, ax                ; x that centres the message
-    push bx
-    mov ax, 10
+    call fill_rect
+    mov ax, 72                ; the message, centred, yellow
     push ax
-    mov ax, 0x0E              ; yellow
+    mov ax, COL_YELLOW
     push ax
     push word [bp+4]
-    call printstr
-    mov ax, 33
+    call print_text_centred
+    mov ax, 112               ; SCORE and the number
     push ax
-    mov ax, 12
+    mov ax, 94
     push ax
-    mov ax, 0x0F
+    mov ax, COL_WHITE
     push ax
-    mov ax, msg_score
+    mov ax, msg_score_g
     push ax
-    call printstr
-    mov ax, 39
+    call print_text_shadow
+    mov ax, 160
     push ax
-    mov ax, 12
+    mov ax, 94
     push ax
-    mov ax, 0x0F
+    mov ax, COL_WHITE
     push ax
     push word [score]
     mov ax, 5
     push ax
-    call printnum
-    mov ax, 28
+    call print_number_shadow
+    mov ax, 116
     push ax
-    mov ax, 13
-    push ax
-    mov ax, 0x07
+    mov ax, COL_LIGHT_GREY
     push ax
     mov ax, msg_press_enter
     push ax
-    call printstr
-    call present
+    call print_text_centred
+    call present_screen
 dialog_wait_key:       
     cmp byte [key_was_pressed+K_ENTER], 0
     jne dialog_done
