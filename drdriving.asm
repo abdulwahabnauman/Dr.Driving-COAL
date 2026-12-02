@@ -8,11 +8,9 @@ jmp start
 
 ; ---- shared variables ----
 %include "src/state.asm"
+%include "src/game_state.asm"
 
 ; ---- engine modules ----
-%include "src/common.asm"
-%include "src/video.asm"
-%include "src/hud.asm"
 %include "src/timer.asm"
 %include "src/highway.asm"
 %include "src/menu.asm"
@@ -32,7 +30,7 @@ jmp start
 %include "src/render_g.asm"
 
 ; TO PLAY SAME GAME IN TEXT MODE REFER
-; https://github.com/abdulwahabnauman/Dr.Driving-COAL/releases/tag/bonus
+; https://github.com/abdulwahabnauman/Dr.Driving-COAL/releases/tag/textmode
 
 start:  
 call set_graphics_mode    ; prepare the screen
