@@ -339,3 +339,123 @@ road_lines_done:
               pop bx
               pop ax
               ret
+
+; ------------------------------------------------------------
+; draw_city_walls - the original layout: two walls of buildings that run
+; towards the vanishing point.  Column x of the left wall starts at row x/2
+; (a sloping roof line); the right wall is its mirror image.
+; Every second column carries windows; some of them are lit.
+; ------------------------------------------------------------
+city_x:       dw 0
+city_top:     dw 0
+draw_city_walls:
+              push ax
+              push bx
+              push cx
+              push dx
+              push si
+              xor si, si                ; si = column number 0..39 (4 pixels each)
+city_column_loop_g:
+              mov ax, si
+              shl ax, 1
+              shl ax, 1
+              mov [city_x], ax          ; x of the left column
+              shr ax, 1
+              mov [city_top], ax        ; roof line: x / 2
+              mov ax, si                ; building number = column / 6
+              mov bl, 6
+              div bl
+              mov dl, COL_WALL_LIGHT
+              test al, 1
+              jz city_colour_ready
+              mov dl, COL_WALL_DARK
+city_colour_ready:
+              push word [city_x]        ; left wall
+              push word [city_top]
+              mov ax, 4
+              push ax
+              mov ax, SCREEN_HEIGHT
+              sub ax, [city_top]
+              push ax
+              xor dh, dh
+              push dx
+              call fill_rect
+              mov ax, 316               ; right wall (mirror image)
+              sub ax, [city_x]
+              push ax
+              push word [city_top]
+              mov ax, 4
+              push ax
+              mov ax, SCREEN_HEIGHT
+              sub ax, [city_top]
+              push ax
+              xor dh, dh
+              push dx
+              call fill_rect
+              test si, 1
+              jnz city_next_column_g      ; windows only in even columns
+              call draw_windows_of_column
+city_next_column_g:
+              inc si
+              cmp si, 40
+              je city_walls_done
+              jmp city_column_loop_g
+city_walls_done:
+              pop si
+              pop dx
+              pop cx
+              pop bx
+              pop ax
+              ret
+
+; draw_windows_of_column - windows of column si, every 12 rows
+draw_windows_of_column:
+              push ax
+              push bx
+              push cx
+              mov bx, [city_top]
+              add bx, 8                 ; bx = row of the next window
+window_loop:
+              cmp bx, 140
+              jge windows_done
+              mov ax, si                ; pseudo random: lit if (column*5 + row/4) & 7 = 0
+              mov cx, ax
+              shl ax, 1
+              shl ax, 1
+              add ax, cx                ; column * 5
+              mov cx, bx
+              shr cx, 1
+              shr cx, 1
+              add ax, cx
+              and ax, 7
+              mov cl, COL_WINDOW
+              jnz window_colour_ready
+              mov cl, COL_WINDOW_LIT
+window_colour_ready:
+              xor ch, ch
+              push word [city_x]        ; left window
+              mov ax, bx
+              push ax
+              mov ax, 3
+              push ax
+              mov ax, 6
+              push ax
+              push cx
+              call fill_rect
+              mov ax, 317               ; right window
+              sub ax, [city_x]
+              push ax
+              push bx
+              mov ax, 3
+              push ax
+              mov ax, 6
+              push ax
+              push cx
+              call fill_rect
+              add bx, 12
+              jmp window_loop
+windows_done:
+              pop cx
+              pop bx
+              pop ax
+              ret
