@@ -475,3 +475,105 @@ dots_draw:
               pop bx
               pop ax
               ret
+
+; ------------------------------------------------------------
+; draw_dash_original - the dashboard of the original layout
+; ------------------------------------------------------------
+draw_dash_original:
+              call draw_dash_panel
+              call draw_gearbox
+              call draw_speedometer
+              call draw_indicators
+              call draw_fuel_gauge
+              ret
+
+; ------------------------------------------------------------
+; draw_lane_panel - orange panel at the top right: one arrow per lane, the
+; arrow of the lane the car is in is bright
+; ------------------------------------------------------------
+draw_lane_panel:
+              push ax
+              push bx
+              push cx
+              push dx
+              push si
+              push di
+              push bp
+              mov ax, 254
+              push ax
+              mov ax, 3
+              push ax
+              mov ax, 62
+              push ax
+              mov ax, 24
+              push ax
+              mov ax, COL_DARK_ORANGE
+              push ax
+              call fill_rect
+              mov ax, 255
+              push ax
+              mov ax, 4
+              push ax
+              mov ax, 60
+              push ax
+              mov ax, 22
+              push ax
+              mov ax, COL_ORANGE
+              push ax
+              call fill_rect
+              xor bx, bx                ; bx = lane
+lane_panel_loop_g:
+              mov cx, COL_DARK_ORANGE   ; dim arrow
+              cmp bl, [player_lane]
+              jne lane_arrow_colour_chosen_g
+              mov cx, COL_WHITE         ; bright arrow = our lane
+lane_arrow_colour_chosen_g:
+              mov ax, bx
+              mov dl, 18
+              mul dl
+              add ax, 272               ; dx = centre of the arrow = 272 + lane * 18
+              mov dx, ax
+              mov si, 0                 ; head: 4 spans that get wider (2, 6, 10, 14 pixels)
+lane_arrow_head_loop:
+              mov ax, si
+              shl ax, 1
+              shl ax, 1
+              add ax, 2                 ; width = 2 + 4 * row
+              mov di, ax
+              shr ax, 1
+              mov bp, dx
+              sub bp, ax                ; x = centre - width / 2
+              push bp
+              mov ax, si
+              add ax, 6
+              push ax                   ; y = 6 + row
+              push di
+              push cx
+              call fill_span
+              inc si
+              cmp si, 4
+              jne lane_arrow_head_loop
+              mov ax, dx                ; stem
+              sub ax, 2
+              push ax
+              mov ax, 10
+              push ax
+              mov ax, 4
+              push ax
+              mov ax, 14
+              push ax
+              push cx
+              call fill_rect
+              inc bx
+              cmp bx, 3
+              je lane_panel_done
+              jmp lane_panel_loop_g
+lane_panel_done:
+              pop bp
+              pop di
+              pop si
+              pop dx
+              pop cx
+              pop bx
+              pop ax
+              ret
