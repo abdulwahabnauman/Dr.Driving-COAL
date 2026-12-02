@@ -246,3 +246,166 @@ park_finished:
               pop bx
               pop ax
               ret
+
+; ------------------------------------------------------------
+; draw_sensor_g - "SENSOR 5.7 m" and an 8 step bar: 3 green, 3 yellow, 2 red;
+; the nearer the object ahead, the more steps are lit
+; ------------------------------------------------------------
+msg_sensor_g:   db 'SENSOR ', 0
+msg_metre_g:    db ' m', 0
+msg_none_g:     db '--.-', 0
+sensor_lit:     dw 0
+draw_sensor_g:
+              push ax
+              push bx
+              push cx
+              push dx
+              push si
+              mov word [sensor_lit], 0
+              mov ax, 100
+              push ax
+              mov ax, 120
+              push ax
+              mov ax, COL_WHITE
+              push ax
+              mov ax, msg_sensor_g
+              push ax
+              call print_text_shadow
+              mov ax, [sensor_distance]
+              cmp ax, 0xFFFF
+              jne sensor_has_object_g
+              mov ax, 156
+              push ax
+              mov ax, 120
+              push ax
+              mov ax, COL_WHITE
+              push ax
+              mov ax, msg_none_g
+              push ax
+              call print_text_shadow
+              jmp sensor_show_unit_g
+sensor_has_object_g:
+              mov bx, 10
+              mul bx                    ; dx:ax = distance * 10
+              mov al, ah
+              mov ah, dl                ; ax = tenths of a metre
+              cmp ax, 999
+              jbe sensor_tenths_ok_g
+              mov ax, 999
+sensor_tenths_ok_g:
+              xor dx, dx
+              mov bx, 10
+              div bx                    ; ax = whole metres, dx = tenth
+              mov cx, dx
+              mov bx, 8
+              sub bx, ax                ; lit steps = 8 - metres (1..8)
+              jg sensor_lit_min_ok_g
+              mov bx, 1
+sensor_lit_min_ok_g:
+              cmp bx, 8
+              jle sensor_lit_max_ok_g
+              mov bx, 8
+sensor_lit_max_ok_g:
+              mov [sensor_lit], bx
+              mov bx, ax
+              mov ax, 156
+              push ax
+              mov ax, 120
+              push ax
+              mov ax, COL_WHITE
+              push ax
+              push bx
+              mov ax, 2
+              push ax
+              call print_number_shadow
+              mov ax, 172
+              push ax
+              mov ax, 120
+              push ax
+              mov ax, COL_WHITE
+              push ax
+              mov ax, '.'
+              push ax
+              call draw_char_shadow
+              mov ax, 180
+              push ax
+              mov ax, 120
+              push ax
+              mov ax, COL_WHITE
+              push ax
+              push cx
+              mov ax, 1
+              push ax
+              call print_number_shadow
+sensor_show_unit_g:
+              mov ax, 188
+              push ax
+              mov ax, 120
+              push ax
+              mov ax, COL_WHITE
+              push ax
+              mov ax, msg_metre_g
+              push ax
+              call print_text_shadow
+              xor si, si                ; the 8 bar steps
+sensor_bar_loop_g:
+              mov ax, COL_GREEN
+              cmp si, 3
+              jb sensor_step_colour_chosen_g
+              mov ax, COL_YELLOW
+              cmp si, 6
+              jb sensor_step_colour_chosen_g
+              mov ax, COL_BRIGHT_RED
+sensor_step_colour_chosen_g:
+              cmp si, [sensor_lit]
+              jb sensor_step_lit_chosen_g
+              mov ax, COL_PANEL         ; step not lit
+sensor_step_lit_chosen_g:
+              mov dx, ax
+              mov ax, si
+              mov cl, 4
+              shl ax, cl
+              add ax, 98                ; x = 98 + step * 16
+              push ax
+              mov ax, 132
+              push ax
+              mov ax, 14
+              push ax
+              mov ax, 9
+              push ax
+              push dx
+              call fill_rect
+              inc si
+              cmp si, 8
+              jne sensor_bar_loop_g
+              pop si
+              pop dx
+              pop cx
+              pop bx
+              pop ax
+              ret
+
+; draw_char_shadow - one character with a black shadow
+; parameters: [bp+10]=x [bp+8]=y [bp+6]=colour [bp+4]=character
+draw_char_shadow:
+              push bp
+              mov bp, sp
+              push ax
+              mov ax, [bp+10]
+              inc ax
+              push ax
+              mov ax, [bp+8]
+              inc ax
+              push ax
+              mov ax, COL_BLACK
+              push ax
+              push word [bp+4]
+              call draw_char
+              push word [bp+10]
+              push word [bp+8]
+              push word [bp+6]
+              push word [bp+4]
+              call draw_char
+              pop ax
+              pop bp
+              ret 8
