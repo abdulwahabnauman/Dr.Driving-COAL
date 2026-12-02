@@ -8,6 +8,7 @@ jmp start
 %include "src/world.asm"
 %include "src/scene_g.asm"
 %include "src/cars_g.asm"
+%include "src/dash_g.asm"
 
 ; ---- engine modules ----
 %include "src/common.asm"
