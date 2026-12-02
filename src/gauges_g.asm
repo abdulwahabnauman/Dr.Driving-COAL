@@ -577,3 +577,93 @@ lane_panel_done:
               pop bx
               pop ax
               ret
+; ------------------------------------------------------------
+; draw_wheel - the steering wheel at the right edge.  Bonus 2: while Left
+; or Right is held the spokes and the marker on top are drawn turned by
+; about 20 degrees (wheel_geometry has the three variants).
+; ------------------------------------------------------------
+WHEEL_X         equ 284
+WHEEL_Y         equ 182
+draw_wheel:
+              push ax
+              push bx
+              push cx
+              push dx
+              push si
+              xor bx, bx                ; variant 0 = straight
+              cmp byte [key_is_down+K_LEFT], 0
+              je wheel_check_right_g
+              mov bx, 8                 ; variant 1 = turned left
+              jmp wheel_variant_chosen
+wheel_check_right_g:
+              cmp byte [key_is_down+K_RIGHT], 0
+              je wheel_variant_chosen
+              mov bx, 16                ; variant 2 = turned right
+wheel_variant_chosen:
+              mov si, bx
+              mov ax, WHEEL_X           ; rim
+              push ax
+              mov ax, WHEEL_Y
+              push ax
+              mov ax, circle_wheel_rim
+              push ax
+              mov ax, COL_GREY
+              push ax
+              call draw_ring
+              mov cx, 3                 ; three spokes
+wheel_spoke_loop:
+              mov al, [wheel_geometry+si]
+              cbw
+              add ax, WHEEL_X
+              mov dx, ax
+              mov al, [wheel_geometry+si+1]
+              cbw
+              add ax, WHEEL_Y
+              mov bx, ax
+              mov ax, WHEEL_X
+              push ax
+              mov ax, WHEEL_Y
+              push ax
+              push dx
+              push bx
+              mov ax, COL_LIGHT_GREY
+              push ax
+              call draw_thick_line
+              add si, 2
+              loop wheel_spoke_loop
+              mov al, [wheel_geometry+si]     ; marker at the top of the rim
+              cbw
+              add ax, WHEEL_X
+              push ax
+              mov al, [wheel_geometry+si+1]
+              cbw
+              add ax, WHEEL_Y
+              push ax
+              mov ax, 4
+              push ax
+              mov ax, 3
+              push ax
+              mov ax, COL_YELLOW
+              push ax
+              call fill_rect
+              mov ax, WHEEL_X           ; hub
+              push ax
+              mov ax, WHEEL_Y
+              push ax
+              mov ax, circle_wheel_hub
+              push ax
+              mov ax, COL_WHITE
+              push ax
+              call draw_ring
+              pop si
+              pop dx
+              pop cx
+              pop bx
+              pop ax
+              ret
+
+; spokes (left, right, down) and marker of the wheel: straight, left, right
+wheel_geometry:
+        db -28, 0, 28, 0, 0, 28, 0, -33
+        db -26, 10, 26, -10, 10, 26, -11, -31
+        db -26, -10, 26, 10, -10, 26, 11, -31
