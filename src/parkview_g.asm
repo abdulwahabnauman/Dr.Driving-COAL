@@ -163,3 +163,86 @@ bay_rows_done:
               pop bx
               pop ax
               ret
+
+; ------------------------------------------------------------
+; draw_parking_objects - parked cars and cones, farthest first
+; ------------------------------------------------------------
+park_done_mask:   db 0
+park_best:        dw 0
+park_best_index:  dw 0
+draw_parking_objects:
+              push ax
+              push bx
+              push cx
+              push dx
+              push di
+              mov byte [park_done_mask], 0
+              mov cx, PARKING_OBJECT_COUNT
+park_pass:
+              mov word [park_best], 0x8000
+              mov word [park_best_index], -1
+              xor bx, bx
+park_search:
+              push cx
+              mov al, 1
+              mov cl, bl
+              shl al, cl
+              pop cx
+              test al, [park_done_mask]
+              jnz park_search_next
+              mov di, bx
+              shl di, 1
+              mov ax, [object_position+di]
+              sub ax, [parking_position] ; distance ahead of the car
+              cmp ax, [park_best]
+              jle park_search_next
+              mov [park_best], ax
+              mov [park_best_index], bx
+park_search_next:
+              inc bx
+              cmp bx, PARKING_OBJECT_COUNT
+              jne park_search
+              mov bx, [park_best_index]
+              cmp bx, -1
+              je park_finished
+              push cx
+              mov al, 1
+              mov cl, bl
+              shl al, cl
+              or [park_done_mask], al
+              pop cx
+              mov ax, [park_best]
+              cmp ax, 0
+              jl park_next_pass         ; behind the car
+              call get_depth_dy
+              cmp ax, 0
+              je park_next_pass         ; too far away
+              mov dx, ax                ; dx = dy
+              xor ah, ah
+              mov al, [object_lane+bx]
+              push ax                   ; lane
+              push dx                   ; dy
+              mov al, [object_type+bx]
+              cmp al, 2
+              je park_object_is_cone
+              mov al, [object_type+bx]
+              xor ah, ah
+              mov di, ax
+              mov al, [object_colour_table+di]
+              xor ah, ah
+              push ax                   ; colour of the car
+              call draw_car_g
+              jmp park_next_pass
+park_object_is_cone:
+              call draw_cone_g
+park_next_pass:
+              dec cx
+              jz park_finished
+              jmp park_pass
+park_finished:
+              pop di
+              pop dx
+              pop cx
+              pop bx
+              pop ax
+              ret
